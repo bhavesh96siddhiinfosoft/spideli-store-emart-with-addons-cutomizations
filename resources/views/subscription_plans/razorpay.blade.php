@@ -13,6 +13,7 @@
      <link href="{{ asset('assets/plugins/select2/dist/css/select2.min.css') }}" rel="stylesheet">
      <link href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,100..900;1,100..900&display=swap"rel="stylesheet">
      <!-- @yield('style') -->
+    @include('layouts.network')
  </head>
  <body>
      <?php if (isset($_COOKIE['store_panel_color'])) { ?>

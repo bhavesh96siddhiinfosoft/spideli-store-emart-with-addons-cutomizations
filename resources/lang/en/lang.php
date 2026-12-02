@@ -1344,6 +1344,17 @@ return [
     'ms_order_badge_title' => 'One of :count orders the customer placed together from different stores',
     'ms_order_group' => 'Multi-store purchase',
     'ms_order_group_store_text' => 'The customer bought from :count stores together and paid once. This order holds only your products, with your share of the delivery charge, discount and tip; the other stores prepare and deliver their own orders.',
+    // F27: lost connection
+    'net_ok' => 'OK',
+    'net_offline' => 'No internet connection.',
+    'net_back' => 'The connection is back.',
+    'net_offline_title' => 'No connection',
+    'net_nothing_sent' => 'You are offline: nothing was sent and nothing was charged. Check your connection, then try again.',
+    'net_unknown_title' => 'Not confirmed',
+    'net_retry' => 'The request could not be completed. Check your connection, then try again.',
+    'net_wait_lost' => 'The connection is lost. We check your payment again as soon as it is back. Do not pay again.',
+    'net_wait_long' => 'Your payment is not confirmed yet. You can check again now, or look at your orders later. Do not pay again before checking.',
+    'net_unknown' => 'We could not confirm the result. It may have gone through. Check it in this panel before trying again.',
 ];
 ?>
 

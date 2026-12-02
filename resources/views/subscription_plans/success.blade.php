@@ -12,6 +12,7 @@
     <link href="{{ asset('css/style.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/plugins/select2/dist/css/select2.min.css') }}" rel="stylesheet">
     <!-- @yield('style') -->
+    @include('layouts.network')
 </head>
 
 <body>
