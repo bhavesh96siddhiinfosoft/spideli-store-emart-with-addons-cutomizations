@@ -599,7 +599,7 @@ element.style {
 
             html = html + '<td data-url="' + route + '" class="redirecttopage">' + val.id + '</td>';
 
-            html = html + '<td data-url="' + route + '" class="redirecttopage">' + val.author.firstName +' '+val.author.lastName+'</td>';
+            html = html + '<td data-url="' + route + '" class="redirecttopage"><span data-spideli-account="users/' + (val.authorID || '') + '">' + val.author.firstName +' '+val.author.lastName+'</span></td>';
 
             if(val.takeAway == true){
             	html = html + '<td data-url="' + route + '" class="redirecttopage">Take away</td>';

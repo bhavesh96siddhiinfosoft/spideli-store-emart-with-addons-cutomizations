@@ -120,7 +120,7 @@
             var planTitle = (subscription.plan && subscription.plan.title) ? subscription.plan.title : '';
 
             rows.push([
-                customerName,
+                '<span data-spideli-account="users/' + (subscription.customerId || '') + '">' + customerName + '</span>',   // F33
                 planTitle,
                 formatDate(subscription.startDate),
                 formatDate(subscription.expiryDate),

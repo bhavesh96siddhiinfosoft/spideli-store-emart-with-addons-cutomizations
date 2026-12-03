@@ -139,7 +139,7 @@
             }
 
             rows.push([
-                customerName,
+                '<span data-spideli-account="users/' + (payment.customerId || '') + '">' + customerName + '</span>',   // F33
                 planTitle,
                 formatPrice(payment.amount),
                 /* The commission shown is the one recorded on the payment, not

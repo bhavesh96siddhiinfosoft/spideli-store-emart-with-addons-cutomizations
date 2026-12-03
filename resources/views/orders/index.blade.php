@@ -593,7 +593,7 @@
 
 
         html.push('<a href="'+route1+'">' + val.id + '</a>' + spideliMultiStoreBadge(val));   // #115
-        html.push(val.clientName);
+        html.push('<span data-spideli-account="users/' + (val.authorID || '') + '">' + val.clientName + '</span>');   // F33
         /* The store the panel is working on. Since the list was scoped to that
          * store, every row carries the same name - it is a "you are here" marker
          * rather than a way of telling rows apart, so the column does not offer

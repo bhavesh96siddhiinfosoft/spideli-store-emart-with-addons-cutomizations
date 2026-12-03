@@ -247,7 +247,7 @@
 
 
             html = html + '<td data-url="' + route1 + '" class="redirecttopage">' + val.id + '</td>';
-            html = html + '<td>' + val.author.firstName + ' ' + val.author.lastName + '</td>';
+            html = html + '<td><span data-spideli-account="users/' + (val.authorID || '') + '">' + val.author.firstName + ' ' + val.author.lastName + '</span></td>';
 
             var price = 0;
 

@@ -563,7 +563,7 @@
             if (user) {
                 html.push('<a  data-url="javascript:void(0)" href="javascript:void(0)" class="redirecttopage">' + user + '</a>');
             } else {
-                html.push('<td>{{trans("lang.unknown")}}</td>');
+                html.push('<span data-spideli-account="users/' + val.authorID + '">' + ((val.author && ((val.author.firstName || '') + ' ' + (val.author.lastName || '')).trim()) || '{{trans("lang.unknown")}}') + '</span>');   // F33
             }
 
         } else {

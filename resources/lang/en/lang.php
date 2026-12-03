@@ -1359,6 +1359,8 @@ return [
     'del_panel_sign_in' => 'Your session is not complete: log out, sign in again, then delete the account.',
     'del_panel_try_again' => 'It could not be done now. Nothing was deleted. Please try again.',
     'del_panel_unknown' => 'There was no answer. The account may have been deleted: reload the list before trying again.',
+    'not_verified' => 'Not verified',
+    'deleted_account' => 'Deleted account',
 ];
 ?>
 

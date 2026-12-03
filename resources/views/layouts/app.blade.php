@@ -2319,16 +2319,22 @@
             }, 250);
         }
 
-        /* Point #111: green "Verified" badge helper (#0FBF00). */
+        /* Point #111: green "Verified" badge helper (#0FBF00); F33: grey when not verified. */
         function spideliVerifiedBadge(isVerified, title) {
-            if (!isVerified) {
-                return '';
-            }
-            var label = title || "{{ trans('lang.verified') }}";
+            var label = isVerified ? (title || "{{ trans('lang.verified') }}") : "{{ trans('lang.not_verified') }}";
             var safe = String(label).replace(/"/g, '&quot;');
-            return ' <i class="mdi mdi-verified spideli-verified-badge" data-toggle="tooltip" title="' + safe + '" data-bs-original-title="' + safe + '" style="color:#0FBF00;font-size:16px;vertical-align:middle;margin-left:4px;border:0;width:auto;height:auto;padding:0;display:inline-block;"></i>';
+            return ' <i class="mdi mdi-verified ' + (isVerified ? 'spideli-verified-badge' : 'spideli-unverified-badge') + '" data-toggle="tooltip" title="' + safe + '" data-bs-original-title="' + safe + '" style="color:' + (isVerified ? '#0FBF00' : '#9E9E9E') + ' !important;font-size:16px;vertical-align:middle;margin-left:4px;border:0;width:auto;height:auto;padding:0;display:inline-block;"></i>';
         }
         </script>
+        <script>
+            /* F33: the black badge of a deleted account (names marked with spideliMarkAccount / data-spideli-account). */
+            window.SPIDELI_ACCOUNTS = {
+                pages: [],
+                deleted: {!! json_encode(trans('lang.deleted_account')) !!},
+                badge: ' <i class="mdi mdi-close-circle spideli-deleted-badge" role="img" title="{title}" aria-label="{title}" style="color:#000 !important;font-size:16px;vertical-align:middle;margin-left:4px;border:0;width:auto;height:auto;padding:0;display:inline-block;"></i>'
+            };
+        </script>
+        <script src="{{ asset('js/spideli-accounts.js') }}?v={{ @filemtime(public_path('js/spideli-accounts.js')) }}"></script>
     </body>
 
 </html>

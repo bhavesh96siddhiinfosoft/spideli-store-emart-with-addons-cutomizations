@@ -240,7 +240,7 @@
 
         html += '<td>' + date + ' ' + time + '</td>';
         html += '<td>' + val.totalGuest + '</td>';
-        html += '<td>' + val.guestFirstName + ' ' + val.guestLastName + '</td>';
+        html += '<td><span data-spideli-account="users/' + ((val.author && val.author.id) || '') + '">' + val.guestFirstName + ' ' + val.guestLastName + '</span></td>';
         html += '<td>' + val.guestPhone + '</td>';
 
         let statustext = "";

@@ -1297,4 +1297,6 @@ Ratio d’image : 2:1',
     'del_panel_sign_in' => 'Votre session n\'est pas complète : déconnectez-vous, reconnectez-vous, puis supprimez le compte.',
     'del_panel_try_again' => 'Impossible pour le moment. Rien n\'a été supprimé. Veuillez réessayer.',
     'del_panel_unknown' => 'Pas de réponse. Le compte a peut-être été supprimé : rechargez la liste avant de réessayer.',
+    'not_verified' => 'Non vérifié',
+    'deleted_account' => 'Compte supprimé',
 ];

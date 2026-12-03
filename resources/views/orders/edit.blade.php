@@ -752,6 +752,7 @@
                 } else {
                     $("#billing_name").text(order.author.firstName + ' ' + order.author.lastName);
                 }
+                spideliMarkAccount('#billing_name', order.authorID);   // F33
                 $("#trackng_number").text(id);
                 var billingAddressstring = '';
                 /* 02#18: hasOwnProperty is TRUE when the field holds null, which is
@@ -895,6 +896,7 @@
                         .driver.email + '</a>');
                     $('#driver_firstName').text(order.driver.firstName);
                     $('#driver_lastName').text(order.driver.lastName);
+                    spideliMarkAccount('#driver_lastName', order.driver.id);   // F33
                     $('#driver_phone').text(order.driver.phoneNumber);
                 } else {
                     $('.driver_details_hide').empty();
