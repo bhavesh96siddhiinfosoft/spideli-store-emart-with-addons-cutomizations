@@ -1293,4 +1293,8 @@ Ratio d’image : 2:1',
     'net_wait_lost' => 'La connexion est perdue. Nous vérifierons votre paiement dès qu\'elle sera rétablie. Ne payez pas une nouvelle fois.',
     'net_wait_long' => 'Votre paiement n\'est pas encore confirmé. Vous pouvez vérifier maintenant, ou consulter vos commandes plus tard. Ne payez pas une nouvelle fois avant d\'avoir vérifié.',
     'net_unknown' => 'Nous n\'avons pas pu confirmer le résultat. L\'opération a peut-être abouti. Vérifiez dans ce panneau avant de réessayer.',
+    // F30: deleting an account
+    'del_panel_sign_in' => 'Votre session n\'est pas complète : déconnectez-vous, reconnectez-vous, puis supprimez le compte.',
+    'del_panel_try_again' => 'Impossible pour le moment. Rien n\'a été supprimé. Veuillez réessayer.',
+    'del_panel_unknown' => 'Pas de réponse. Le compte a peut-être été supprimé : rechargez la liste avant de réessayer.',
 ];

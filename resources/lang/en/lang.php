@@ -1355,6 +1355,10 @@ return [
     'net_wait_lost' => 'The connection is lost. We check your payment again as soon as it is back. Do not pay again.',
     'net_wait_long' => 'Your payment is not confirmed yet. You can check again now, or look at your orders later. Do not pay again before checking.',
     'net_unknown' => 'We could not confirm the result. It may have gone through. Check it in this panel before trying again.',
+    // F30: deleting an account
+    'del_panel_sign_in' => 'Your session is not complete: log out, sign in again, then delete the account.',
+    'del_panel_try_again' => 'It could not be done now. Nothing was deleted. Please try again.',
+    'del_panel_unknown' => 'There was no answer. The account may have been deleted: reload the list before trying again.',
 ];
 ?>
 
