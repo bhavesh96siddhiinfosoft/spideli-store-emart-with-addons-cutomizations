@@ -731,7 +731,7 @@ return [
     'priority' => 'الأولوية',
     'select_priority' => 'اختر الأولوية',
     'select_advertisement_type' => 'اختر نوع الإعلان',
-    'restaurant_promotion' => 'ترويج المطعم',
+    'restaurant_promotion' => 'ترويج المتجر',   // F44: neutral (every kind of store)
     'store_promotion' => 'ترويج المتجر',
     'video_promotion' => 'ترويج الفيديو',
     'validity_help' => 'اختر صلاحية',
@@ -975,7 +975,7 @@ return [
     'note_tax_selection_optional' => 'ملاحظة: اختيار الضريبة اختياري. يمكنك إضافة الضرائب لاحقًا من خلال تعديل العنصر.',
     'add_taxes' => 'إضافة الضرائب',
     'back_to_foods_menu' => 'العودة إلى قائمة العناصر',
-    'select_restaurant_to_browse' => 'يرجى اختيار مطعم لتصفح المنتجات',
+    'select_restaurant_to_browse' => 'يرجى اختيار متجر لتصفح المنتجات',   // F44: neutral (every kind of store)
     'no_products_found' => 'لم يتم العثور على أي منتجات.',
     'vendor_not_found' => 'البائع غير موجود',
     'create_food_limit_exceed'=>"لا يمكنك إنشاء عنصر طعام جديد. تم تجاوز حد عناصر الطعام، يرجى ترقية خطتك.",
@@ -1021,8 +1021,8 @@ return [
     'brand' => 'العلامات التجارية',
     'menu' => 'القائمة',
     'permission' => 'الأذونات',
-    'select_restaurant_to_browse' => 'يرجى اختيار مطعم لتصفح المنتجات',
-    'change_restaurant_cart_clear_warning' => 'تغيير المطعم سيؤدي إلى إفراغ السلة. هل تريد المتابعة؟',
+    'select_restaurant_to_browse' => 'يرجى اختيار متجر لتصفح المنتجات',   // F44: neutral (every kind of store)
+    'change_restaurant_cart_clear_warning' => 'تغيير المتجر سيؤدي إلى إفراغ السلة. هل تريد المتابعة؟',   // F44: neutral (every kind of store)
     'okay' => 'حسناً',
     'addons' => 'الإضافات',
     'vendor_not_found_for_cart_items' => 'لم يتم العثور على البائع لعناصر السلة',

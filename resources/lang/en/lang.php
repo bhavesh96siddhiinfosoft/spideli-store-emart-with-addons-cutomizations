@@ -735,7 +735,7 @@ return [
     'priority' => 'Priority',
     'select_priority' => 'Select Priority',
     'select_advertisement_type' => 'Select Advertisement Type',
-    'restaurant_promotion' => 'Restaurant Promotion',
+    'restaurant_promotion' => 'Store Promotion',   // F44: neutral (every kind of store)
     'store_promotion' => 'Store Promotion',
     'video_promotion' => 'Video Promotion',
     'validity_help' => 'Select validity',
@@ -981,7 +981,7 @@ return [
     'note_tax_selection_optional' => 'Note : Tax selection is optional. You can add taxes later from edit item.',
     'add_taxes' => 'Add Taxes',
     'back_to_foods_menu' => 'Back to Items Menu',
-    'select_restaurant_to_browse' => 'Please select a restaurant to browse products',
+    'select_restaurant_to_browse' => 'Please select a store to browse products',   // F44: neutral (every kind of store)
     'no_products_found' => 'No products found.',
     'vendor_not_found' => 'Vendor not found',
     'create_food_limit_exceed'=>"You can not create new food item. Food item limit exceed, please upgrade your plan.",
@@ -1028,8 +1028,8 @@ return [
     'brand' => 'Brands',
     'menu' => 'Menu',
     'permission' => 'Permission',
-    'select_restaurant_to_browse' => 'Please select a restaurant to browse products',
-    'change_restaurant_cart_clear_warning' => 'Changing the restaurant will clear your cart. Do you want to continue?',
+    'select_restaurant_to_browse' => 'Please select a store to browse products',   // F44: neutral (every kind of store)
+    'change_restaurant_cart_clear_warning' => 'Changing the store will clear your cart. Do you want to continue?',   // F44: neutral (every kind of store)
     'okay' => 'Okay',
     'addons' => 'Add ons',
     'vendor_not_found_for_cart_items' => 'Vendor not found for cart items',
