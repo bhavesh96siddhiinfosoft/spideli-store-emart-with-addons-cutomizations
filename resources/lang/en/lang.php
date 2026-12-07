@@ -1368,6 +1368,14 @@ return [
     'ev_resend' => 'Resend the e-mail',
     'ev_resent' => 'Sent again. Check your inbox and your spam folder.',
     'ev_resend_failed' => 'The e-mail could not be sent now. Try again in a few minutes.',
+    // F46: the store's company logo
+    'store_logo' => 'Company logo',
+    'store_logo_help' => 'JPG, PNG or WEBP, at most 2 MB. Shown square on the store\'s profile.',
+    'store_logo_none' => 'No logo yet',
+    'store_logo_remove' => 'Remove the logo',
+    'store_logo_type_error' => 'The logo must be a JPG, PNG or WEBP image.',
+    'store_logo_size_error' => 'The logo must be 2 MB or less.',
+    'store_logo_upload_error' => 'The logo could not be uploaded. Please try again.',
 ];
 ?>
 

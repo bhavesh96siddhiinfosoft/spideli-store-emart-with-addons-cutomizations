@@ -508,8 +508,8 @@
         actionHtml += '</span>';
         html.push(actionHtml);
 
-        var photo = val.photo ? val.photo : placeholderImage;
-        html.push('<img alt="" width="100%" style="width:70px;height:70px;" src="' + photo +
+        var photo = val.logo ? val.logo : (val.photo ? val.photo : placeholderImage);   // F46: the logo when set
+        html.push('<img alt="" width="100%" style="width:70px;height:70px;' + (val.logo ? 'object-fit:contain;' : '') + '" src="' + photo +
             '" onerror="this.onerror=null;this.src=\'' + placeholderImage + '\'" alt="image">' +
             '<a href="' + routeEdit + '" class="left_space">' + (val.title || '') + '</a>');
 

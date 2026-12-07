@@ -1306,4 +1306,12 @@ Ratio d’image : 2:1',
     'ev_resend' => 'Renvoyer l\'e-mail',
     'ev_resent' => 'Envoyé à nouveau. Vérifiez votre boîte de réception et vos spams.',
     'ev_resend_failed' => 'L\'e-mail n\'a pas pu être envoyé. Réessayez dans quelques minutes.',
+    // F46: the store's company logo
+    'store_logo' => 'Logo de l\'entreprise',
+    'store_logo_help' => 'JPG, PNG ou WEBP, 2 Mo au maximum. Affiché en carré sur le profil du magasin.',
+    'store_logo_none' => 'Pas encore de logo',
+    'store_logo_remove' => 'Retirer le logo',
+    'store_logo_type_error' => 'Le logo doit être une image JPG, PNG ou WEBP.',
+    'store_logo_size_error' => 'Le logo ne doit pas dépasser 2 Mo.',
+    'store_logo_upload_error' => 'Le logo n\'a pas pu être envoyé. Veuillez réessayer.',
 ];

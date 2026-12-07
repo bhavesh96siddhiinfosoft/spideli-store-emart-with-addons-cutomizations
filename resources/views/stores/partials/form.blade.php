@@ -172,6 +172,7 @@
                             </div>
                         </div>
                     </fieldset>
+                    @include('stores.partials.store_logo')
                     <fieldset>
                         <legend>{{ trans('lang.gallery') }}</legend>
                         <div class="form-group row width-50 vendor_image">

@@ -145,6 +145,10 @@
         var placeholderImage = (placeholder.exists && placeholder.data().image) ? placeholder.data().image : '';
 
         $('#store_photo').attr('src', store.photo ? store.photo : placeholderImage);
+        if (store.logo) {   // F46: the company logo, square, in place of the photo
+            $('#store_photo').attr('src', store.logo).removeClass('img-circle')
+                .css({'object-fit': 'contain', 'border-radius': '8px', 'background': '#fff', 'border': '1px solid #eee'});
+        }
         $('.store_title').text(store.title || '');
         $('.store_phone').text(store.phonenumber || '');
         $('.store_address').text(store.location || '');

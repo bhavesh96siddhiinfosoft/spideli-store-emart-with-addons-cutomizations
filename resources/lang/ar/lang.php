@@ -1360,6 +1360,14 @@ return [
     'ev_resend' => 'إعادة إرسال الرسالة',
     'ev_resent' => 'تم الإرسال مرة أخرى. تحقق من صندوق الوارد ومجلد البريد العشوائي.',
     'ev_resend_failed' => 'تعذّر إرسال الرسالة الآن. حاول مرة أخرى بعد بضع دقائق.',
+    // F46: the store's company logo
+    'store_logo' => 'شعار الشركة',
+    'store_logo_help' => 'JPG أو PNG أو WEBP، بحد أقصى 2 ميغابايت. يظهر مربعًا في ملف المتجر.',
+    'store_logo_none' => 'لا يوجد شعار بعد',
+    'store_logo_remove' => 'إزالة الشعار',
+    'store_logo_type_error' => 'يجب أن يكون الشعار صورة JPG أو PNG أو WEBP.',
+    'store_logo_size_error' => 'يجب ألا يتجاوز حجم الشعار 2 ميغابايت.',
+    'store_logo_upload_error' => 'تعذر رفع الشعار. يرجى المحاولة مرة أخرى.',
 ];
 ?>
 

@@ -567,6 +567,7 @@
                             }
                         }
                     }
+                    SpideliStoreLogo.set(vendor.logo);   // F46
                     vendor_photos = vendor.photos;
                     var photos = '';
                     if (vendor.photos.length > 0) {
@@ -1281,6 +1282,13 @@
                     tempId = database.collection("tmp").doc().id;
                 }
                 
+                var storeLogo;   // F46: the company logo
+                try {
+                    storeLogo = await SpideliStoreLogo.value(storageRef);
+                } catch (logoError) {
+                    throw new Error("{{ trans('lang.store_logo_upload_error') }}");
+                }
+
                 const imageData = await Promise.race([
                     storeImageData(),
                     new Promise((_, reject) => setTimeout(() => reject(new Error("Image upload timeout")), 30000))
@@ -1325,6 +1333,7 @@
                     'location': address,
                     'photo': (galleryImages && galleryImages.length > 0) ? galleryImages[0] : null,
                     'photos': galleryImages && galleryImages.length > 0 ? galleryImages : [],
+                    'logo': storeLogo,   // F46
                     'section_id': section_id,
                     'categoryID': cuisines,
                     'phonenumber': phonenumber,
@@ -1361,6 +1370,7 @@
                     vendorData.subscriptionTotalOrders = (subscriptionData != null) ? subscriptionData.orderLimit : null;
                     await geoFirestore.collection('vendors').doc(tempId).set(vendorData);
                 }
+                await SpideliStoreLogo.saved(storage, "{{ env('FIREBASE_STORAGE_BUCKET') }}");   // F46: the replaced logo file
                 
                 var storyVendorId = tempId;
                 
