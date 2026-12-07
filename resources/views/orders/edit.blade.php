@@ -47,6 +47,12 @@
                                             <strong>{{ trans('lang.ms_order_group') }}</strong>
                                             <div class="ms-group-text"></div>
                                         </div>
+                                        {{-- F52: the order's attached document (a prescription), shown first so the store sees it before accepting --}}
+                                        <div class="alert alert-warning order-attachment-box" style="display:none">
+                                            <strong>{{ trans('lang.order_attachment') }}:</strong>
+                                            <div class="order-attachment mt-1"></div>
+                                        </div>
+                                        <script src="{{ asset('js/spideli-order-attachment.js') }}?v=1"></script>
                                         <div class="form-group row widt-100 gendetail-col">
                                             <label class="col-12 control-label"><strong>{{ trans('lang.date_created') }}
                                                     : </strong><span id="createdAt"></span></label>
@@ -712,6 +718,10 @@
             jQuery("#data-table_processing").show();
             ref.get().then(async function(snapshots) {
                 var order = snapshots.docs[0].data();
+                if (window.SpideliAttachment && SpideliAttachment.clean(order.attachment)) {   // F52: the attached document
+                    $('.order-attachment').html(SpideliAttachment.html(order.attachment, @json(trans('lang.order_attachment_open'))));
+                    $('.order-attachment-box').show();
+                }
                 spideliShowMultiStoreNote(order);   // #115
                 vendor_zoneId = order.vendor?.zoneId || '';
                 packagingChargeEnable = order.packagingChargeEnable;

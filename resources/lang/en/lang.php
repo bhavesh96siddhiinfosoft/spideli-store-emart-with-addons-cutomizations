@@ -1382,6 +1382,9 @@ return [
     'legal_terms' => 'Terms and Conditions',
     'legal_privacy' => 'Privacy Policy',
     'legal_close' => 'Close',
+    // F52: the attached document of an order
+    'order_attachment' => 'Attached Document',
+    'order_attachment_open' => 'Open',
 ];
 ?>
 

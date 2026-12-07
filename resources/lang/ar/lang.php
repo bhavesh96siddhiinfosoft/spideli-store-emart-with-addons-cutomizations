@@ -1374,6 +1374,9 @@ return [
     'legal_terms' => 'الشروط والأحكام',
     'legal_privacy' => 'سياسة الخصوصية',
     'legal_close' => 'إغلاق',
+    // F52: the attached document of an order
+    'order_attachment' => 'مستند مرفق',
+    'order_attachment_open' => 'فتح',
 ];
 ?>
 

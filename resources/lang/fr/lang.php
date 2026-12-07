@@ -1320,4 +1320,7 @@ Ratio d’image : 2:1',
     'legal_terms' => 'Conditions générales',
     'legal_privacy' => 'Politique de confidentialité',
     'legal_close' => 'Fermer',
+    // F52: the attached document of an order
+    'order_attachment' => 'Document joint',
+    'order_attachment_open' => 'Ouvrir',
 ];
