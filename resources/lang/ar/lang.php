@@ -1368,6 +1368,12 @@ return [
     'store_logo_type_error' => 'يجب أن يكون الشعار صورة JPG أو PNG أو WEBP.',
     'store_logo_size_error' => 'يجب ألا يتجاوز حجم الشعار 2 ميغابايت.',
     'store_logo_upload_error' => 'تعذر رفع الشعار. يرجى المحاولة مرة أخرى.',
+    // F51: accept the Terms and Privacy at sign-up
+    'accept_terms_html' => 'أوافق على :terms و:privacy',
+    'accept_terms_required' => 'يرجى قبول الشروط والأحكام وسياسة الخصوصية.',
+    'legal_terms' => 'الشروط والأحكام',
+    'legal_privacy' => 'سياسة الخصوصية',
+    'legal_close' => 'إغلاق',
 ];
 ?>
 

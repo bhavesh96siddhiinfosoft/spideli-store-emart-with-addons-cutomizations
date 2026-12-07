@@ -1376,6 +1376,12 @@ return [
     'store_logo_type_error' => 'The logo must be a JPG, PNG or WEBP image.',
     'store_logo_size_error' => 'The logo must be 2 MB or less.',
     'store_logo_upload_error' => 'The logo could not be uploaded. Please try again.',
+    // F51: accept the Terms and Privacy at sign-up
+    'accept_terms_html' => 'I accept the :terms and the :privacy',
+    'accept_terms_required' => 'Please accept the Terms and Conditions and the Privacy Policy.',
+    'legal_terms' => 'Terms and Conditions',
+    'legal_privacy' => 'Privacy Policy',
+    'legal_close' => 'Close',
 ];
 ?>
 

@@ -128,6 +128,7 @@
         </div>
 
         <div class="form-group col-12 text-center">
+            @include('auth.accept_terms', ['for' => 'store'])
             <button type="button" class="btn btn-primary  create_vendor_btn"><i class="fa fa-save"></i>
                 {{trans('lang.save')}}
             </button>
@@ -299,6 +300,7 @@
     })
 
     $(".create_vendor_btn").click(async function () {
+        if (window.spideliLegal && !spideliLegal.check()) { return false; }   // F51: the Terms and Privacy are accepted
         $(".error_top").hide();
 
         let docRef = await database.collection('settings').doc('document_verification_settings').get();
@@ -383,7 +385,7 @@
                             'id': existingUUID,
                             'active': vendor_active,
                             'vendorID': null,
-                            'createdAt': createdAt,
+                            'createdAt': createdAt, 'termsAcceptedAt': createdAt,   // F51
                             'sectionId': '',
                             'regionId': regionId,
                             'isDocumentVerify': isStoreVerification === true ? false : true,
@@ -461,7 +463,7 @@
                                     'id': user_id,
                                     'active': vendor_active,
                                     'vendorID': null,
-                                    createdAt: createdAt,
+                                    createdAt: createdAt, termsAcceptedAt: createdAt,   // F51
                                     'sectionId': '',
                                     'regionId': regionId,
                                     'isDocumentVerify': isStoreVerification === true ? false : true,

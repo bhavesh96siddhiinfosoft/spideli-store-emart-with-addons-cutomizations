@@ -238,6 +238,7 @@
                                             class="btn btn-dark btn-lg btn-block text-uppercase waves-effect waves-light btn btn-primary">
                                             {{ trans('lang.otp_verify') }}
                                         </button>
+                                        @include('auth.accept_terms', ['for' => 'store'])
                                         <button type="button" onclick="sendOTP()" id="send-code"
                                             class="btn btn-dark btn-lg btn-block text-uppercase waves-effect waves-light btn btn-primary">
                                             {{ trans('lang.otp_send') }}
@@ -404,6 +405,7 @@
             }
 
             function sendOTP() {
+                if (window.spideliLegal && !spideliLegal.check()) { return false; }   // F51: the Terms and Privacy are accepted
                 if (!window.recaptchaVerifier) {
                     jQuery("#recaptcha-container").show();
 
@@ -510,7 +512,7 @@
                                 'vendorID': '',
                                 'active': vendor_active,
                                 'coordinates': coordinates,
-                                'createdAt': createdAt,
+                                'createdAt': createdAt, 'termsAcceptedAt': createdAt,   // F51
                                 'sectionId': '',
                                 'regionId': regionId,
                                 'isDocumentVerify': isStoreVerification === true ? false : true,

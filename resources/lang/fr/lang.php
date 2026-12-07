@@ -1314,4 +1314,10 @@ Ratio d’image : 2:1',
     'store_logo_type_error' => 'Le logo doit être une image JPG, PNG ou WEBP.',
     'store_logo_size_error' => 'Le logo ne doit pas dépasser 2 Mo.',
     'store_logo_upload_error' => 'Le logo n\'a pas pu être envoyé. Veuillez réessayer.',
+    // F51: accept the Terms and Privacy at sign-up
+    'accept_terms_html' => 'J\'accepte les :terms et la :privacy',
+    'accept_terms_required' => 'Veuillez accepter les Conditions générales et la Politique de confidentialité.',
+    'legal_terms' => 'Conditions générales',
+    'legal_privacy' => 'Politique de confidentialité',
+    'legal_close' => 'Fermer',
 ];
