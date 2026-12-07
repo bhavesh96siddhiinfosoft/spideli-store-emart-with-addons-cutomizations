@@ -328,6 +328,11 @@
         <script src="{{ asset('js/crypto-js.js') }}"></script>
         <script src="{{ asset('js/jquery.cookie.js') }}"></script>
         <script src="{{ asset('js/jquery.validate.js') }}"></script>
+        <script src="{{ asset('js/spideli-email-verification.js') }}"></script>
+        <script>
+            // F39: texts for an account whose e-mail is not confirmed yet
+            var EV_TEXTS = {!! json_encode(['notVerified' => trans('lang.ev_not_verified'), 'resend' => trans('lang.ev_resend'), 'resent' => trans('lang.ev_resent'), 'failed' => trans('lang.ev_resend_failed')], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
+        </script>
 
         <script type="text/javascript">
             var database = firebase.firestore();
@@ -477,6 +482,12 @@
                                 ).css('color','red');
                                 return;
                             }
+                            // F39: an account that must confirm its e-mail first
+                            if (window.spideliEmailVerification && spideliEmailVerification.blocked(result.user, userData)) {
+                                $("#password_required").css('color', 'red');
+                                spideliEmailVerification.show(document.getElementById('password_required'), EV_TEXTS, email, password, '{{ app()->getLocale() }}');
+                                return;
+                            }
 
                             if (!userData.active) {
                                 $("#password_required").css('color','black').html(
@@ -519,6 +530,7 @@
                                         var isSubscribed = '';
                                     }
                                     var url = "{{ route('setToken') }}";
+                                    var idToken = await result.user.getIdToken().catch(function () { return ''; });   // F39: the server checks it
                                     $.ajax({
                                         type: 'POST',
                                         url: url,
@@ -530,12 +542,18 @@
                                             firstName: firstName,
                                             lastName: lastName,
                                             profilePicture: imageURL,
-                                            isSubscribed: isSubscribed
+                                            isSubscribed: isSubscribed,
+                                            idToken: idToken
                                         },
                                         headers: {
                                             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                                         },
                                         success: function(data) {
+                                            if (!data.access && data.reason === 'email_not_verified' && window.spideliEmailVerification) {   // F39: refused by the server
+                                                $("#password_required").css('color', 'red');
+                                                spideliEmailVerification.show(document.getElementById('password_required'), EV_TEXTS, email, password, '{{ app()->getLocale() }}');
+                                                return;
+                                            }
                                             if (data.access) {
                                                 var isDocumentVerified = userData.hasOwnProperty('isDocumentVerify') 
                                                       ? userData.isDocumentVerify 

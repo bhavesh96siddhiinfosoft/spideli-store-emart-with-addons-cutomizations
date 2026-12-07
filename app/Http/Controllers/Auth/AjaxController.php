@@ -50,6 +50,11 @@ class AjaxController extends Controller
 
     public function setToken(Request $request){
 
+        // F39: an account that must confirm its e-mail comes in only with a Firebase token saying it is confirmed
+        if ($refused = (new \App\Services\EmailVerificationGate())->refusal($request->id, $request->input('idToken'))) {
+            return $refused;
+        }
+
         $isSubscribed = $request->isSubscribed;
 
         $userId = $request->userId;

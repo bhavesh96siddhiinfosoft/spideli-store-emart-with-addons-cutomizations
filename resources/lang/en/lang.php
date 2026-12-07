@@ -1361,6 +1361,13 @@ return [
     'del_panel_unknown' => 'There was no answer. The account may have been deleted: reload the list before trying again.',
     'not_verified' => 'Not verified',
     'deleted_account' => 'Deleted account',
+    // F39: e-mail verification at sign-up
+    'ev_signup_sent' => 'We sent a link to :email: click it to confirm your e-mail before signing in. Check your spam folder too.',
+    'ev_signup_not_sent' => 'The confirmation e-mail to :email could not be sent now. Go to sign in and use "Resend the e-mail".',
+    'ev_not_verified' => 'Your e-mail is not confirmed yet. Click the link we sent to :email, then sign in again.',
+    'ev_resend' => 'Resend the e-mail',
+    'ev_resent' => 'Sent again. Check your inbox and your spam folder.',
+    'ev_resend_failed' => 'The e-mail could not be sent now. Try again in a few minutes.',
 ];
 ?>
 

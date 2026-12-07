@@ -175,6 +175,7 @@
 <script src="{{ asset('js/crypto-js.js') }}"></script>
 <script src="{{ asset('js/jquery.cookie.js') }}"></script>
 <script src="{{ asset('js/jquery.validate.js') }}"></script>
+<script src="{{ asset('js/spideli-email-verification.js') }}"></script>
 
 <script>
     var database = firebase.firestore();
@@ -445,6 +446,9 @@
                     firebase.auth().createUserWithEmailAndPassword(email, password)
                         .then(async function (firebaseUser) {
                             user_id = firebaseUser.user.uid;
+                            // F39: the admin asks for a confirmed e-mail before the account works
+                            var mustVerify = window.spideliEmailVerification ? await spideliEmailVerification.required('stores') : false;
+                            var verifyNote = '';
                             await storeImageData().then(async (IMG) => {
                                 database.collection('users').doc(user_id).set({
                                     'firstName': userFirstName,
@@ -462,7 +466,12 @@
                                     'regionId': regionId,
                                     'isDocumentVerify': isStoreVerification === true ? false : true,
                                     'isAutoVerify': isStoreVerification === false ? true : false,
+                                    ...(mustVerify ? { 'emailVerificationRequired': true } : {}),   // F39
                                 }).then(async function () {
+                                    if (mustVerify) {   // F39: Firebase sends the link; signed out until it is clicked
+                                        var sent = await spideliEmailVerification.sendAndSignOut(firebaseUser.user, '{{ app()->getLocale() }}');
+                                        verifyNote = (sent ? @json(trans('lang.ev_signup_sent')) : @json(trans('lang.ev_signup_not_sent'))).replace(':email', email);
+                                    }
                                     autoAprroveVendor.get().then(async function (snapshots) {
                                         var formattedDate = new Date();
                                         var month = formattedDate.getMonth() + 1;
@@ -494,18 +503,20 @@
                                                 $(".alert-success").show();
                                                 $(".alert-success").html("");
                                                 $(".alert-success").append("<p>{{trans('lang.signup_waiting_approval')}}</p>");
+                                                if (verifyNote) { $(".alert-success").append($('<p>').text(verifyNote)); }   // F39
                                                 window.scrollTo(0, 0);
                                                 setTimeout(function () {
                                                     window.location.href = '{{ route("login")}}';
-                                                }, 5000);
+                                                }, verifyNote ? 15000 : 5000);
                                             } else {
                                                 $(".alert-success").show();
                                                 $(".alert-success").html("");
                                                 $(".alert-success").append("<p>{{trans('lang.thank_you_signup_msg')}}</p>");
+                                                if (verifyNote) { $(".alert-success").append($('<p>').text(verifyNote)); }   // F39
                                                 window.scrollTo(0, 0);
                                                 setTimeout(function () {
                                                     window.location.href = '{{ route("login")}}';
-                                                }, 5000);
+                                                }, verifyNote ? 15000 : 5000);
                                             }
                                         }
                                     });

@@ -1299,4 +1299,11 @@ Ratio d’image : 2:1',
     'del_panel_unknown' => 'Pas de réponse. Le compte a peut-être été supprimé : rechargez la liste avant de réessayer.',
     'not_verified' => 'Non vérifié',
     'deleted_account' => 'Compte supprimé',
+    // F39: e-mail verification at sign-up
+    'ev_signup_sent' => 'Nous avons envoyé un lien à :email : cliquez dessus pour confirmer votre e-mail avant de vous connecter. Pensez à vérifier vos spams.',
+    'ev_signup_not_sent' => 'L\'e-mail de confirmation à :email n\'a pas pu être envoyé. Allez à la connexion et utilisez « Renvoyer l\'e-mail ».',
+    'ev_not_verified' => 'Votre e-mail n\'est pas encore confirmé. Cliquez sur le lien envoyé à :email, puis reconnectez-vous.',
+    'ev_resend' => 'Renvoyer l\'e-mail',
+    'ev_resent' => 'Envoyé à nouveau. Vérifiez votre boîte de réception et vos spams.',
+    'ev_resend_failed' => 'L\'e-mail n\'a pas pu être envoyé. Réessayez dans quelques minutes.',
 ];
