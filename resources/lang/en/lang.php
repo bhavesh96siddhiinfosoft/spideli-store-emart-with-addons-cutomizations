@@ -1429,7 +1429,6 @@ return [
     're_signup_button' => 'Create my agency',
     're_signup_done' => 'Your agency is created. Sign in with "Real estate agency" and send your documents: the admin will check them.',
     're_signup_exists' => 'This account already exists. Please sign in.',
-    're_signup_help' => 'Your agency and its agents will work here: properties, requests, documents. The admin checks your agency before your properties are published.',
     're_signup_passwords' => 'The password needs at least 8 characters, typed twice the same.',
     're_signup_required' => 'Please fill in every field marked *.',
     're_signup_section_region' => 'Please choose a Real Estate section and one of its regions.',
@@ -1450,6 +1449,17 @@ return [
     're_uploading' => 'Uploading...',
     're_verification_pending' => 'Your agency is waiting for the admin\'s check: send every required document (Documents). Your properties are published once it is approved.',
     're_verification_refused' => 'Your agency was refused by the admin:',
+    're_agency_name_help' => 'Insert the name clients will see',
+    're_legal_name_help' => 'Insert the registered company name',
+    're_registration_number_help' => 'Insert the business registration number (RCCM)',
+    're_licence_number_help' => 'Insert the real estate licence number',
+    're_section_help' => 'Select the Real Estate section of Spideli',
+    're_region_help' => 'Select the region your agency works in',
+    're_agency_email_help' => 'Insert the agency\'s contact e-mail',
+    're_address_help' => 'Insert the agency\'s address',
+    're_city_help' => 'Insert the city',
+    're_login_email_help' => 'Insert the e-mail you will sign in with',
+    're_password_again_help' => 'Insert the same password again',
 ];
 ?>
 
