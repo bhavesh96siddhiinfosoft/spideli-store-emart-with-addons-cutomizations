@@ -1,0 +1,474 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Spideli Real Estate in the Store panel (client's answer, 8 Dec 2026: agencies and their agents sign up, sign in and
+ * work in the existing Store panel; the admin keeps Real Estate > Agencies). Same data as the admin:
+ *
+ *   re_agencies/{id}             the agency (the admin approves it: verification.status, isDocumentVerify)
+ *   users/{uid}                  role "agency" (the agency's owner) or "agency_agent" (an agent), agencyId
+ *   re_properties/{id}           the agency's listings (agencyId, managedBy "agency"); the agency writes "draft" or
+ *                                "pending" (sent for review); only the admin publishes / refuses / archives / features
+ *   re_properties/{id}/private/ownership   the proof of ownership (never public)
+ *   re_requests/{id}             the clients' requests to the agency (agencyId): the agency answers them
+ *   re_settings/{regionId}       the region's settings (documents asked, photos, proofs, days)
+ *
+ * Firestore is reached with the service account (REST), never from the browser.
+ */
+class RealEstateAgency
+{
+    const FLAG = 'real-estate-service';
+    const ID = '/^[A-Za-z0-9_-]{1,128}$/';
+    const ROLES = ['agency', 'agency_agent'];
+    const PURPOSES = ['rent', 'sale', 'both'];
+    const ZERO_DECIMAL = ['XAF', 'XOF', 'GNF', 'RWF'];
+    /** the statuses a request can be moved to by the agency, from each status */
+    const ANSWER_FLOW = [
+        'new' => ['in_progress', 'visit_planned', 'done', 'refused'],
+        'in_progress' => ['visit_planned', 'done', 'refused'],
+        'visit_planned' => ['done', 'refused'],
+    ];
+
+    /* ------------------------------------------------------------ REST (as AdvertPayment) */
+
+    protected static function projectId()
+    {
+        return json_decode(file_get_contents(storage_path('app/firebase/credentials.json')), true)['project_id'] ?? '';
+    }
+
+    protected static function base()
+    {
+        return 'https://firestore.googleapis.com/v1/projects/' . self::projectId() . '/databases/(default)/documents';
+    }
+
+    protected static function name($path)
+    {
+        return 'projects/' . self::projectId() . '/databases/(default)/documents/' . $path;
+    }
+
+    protected static function http()
+    {
+        $token = Cache::remember('real_estate_agency_sa_token', 3000, function () {
+            $client = new \Google_Client();
+            $client->setAuthConfig(storage_path('app/firebase/credentials.json'));
+            $client->addScope('https://www.googleapis.com/auth/datastore');
+            $client->refreshTokenWithAssertion();
+            $t = $client->getAccessToken()['access_token'] ?? '';
+            if ($t === '') {
+                throw new \RuntimeException('no service account token');
+            }
+            return $t;
+        });
+        return Http::withToken($token)->acceptJson()->timeout(20);
+    }
+
+    public static function encode($v)
+    {
+        if (is_bool($v)) return ['booleanValue' => $v];
+        if (is_int($v)) return ['integerValue' => (string)$v];
+        if (is_float($v)) return ['doubleValue' => $v];
+        if ($v === null) return ['nullValue' => null];
+        if ($v instanceof \ArrayObject) return ['mapValue' => ['fields' => new \stdClass()]];   // an empty map
+        if ($v instanceof \DateTimeInterface) return ['timestampValue' => \DateTimeImmutable::createFromInterface($v)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z')];
+        if (is_array($v)) {
+            if ($v === [] || array_keys($v) === range(0, count($v) - 1)) {
+                return ['arrayValue' => ['values' => array_map([self::class, 'encode'], $v)]];
+            }
+            return ['mapValue' => ['fields' => array_map([self::class, 'encode'], $v)]];
+        }
+        return ['stringValue' => (string)$v];
+    }
+
+    public static function decode(array $v)
+    {
+        $k = array_key_first($v);
+        $x = $v[$k];
+        switch ($k) {
+            case 'integerValue': return (int)$x;
+            case 'doubleValue': return (float)$x;
+            case 'booleanValue': return (bool)$x;
+            case 'nullValue': return null;
+            case 'timestampValue': return new \DateTimeImmutable($x);
+            case 'arrayValue': return array_map([self::class, 'decode'], $x['values'] ?? []);
+            case 'mapValue': return array_map([self::class, 'decode'], (array)($x['fields'] ?? []));
+            default: return $x;
+        }
+    }
+
+    public static function get($path)
+    {
+        $r = self::http()->get(self::base() . '/' . $path);
+        if ($r->status() === 404) {
+            return null;
+        }
+        if (!$r->successful()) {
+            throw new \RuntimeException('Firestore read failed (' . $r->status() . ')');
+        }
+        return array_map([self::class, 'decode'], $r->json()['fields'] ?? []);
+    }
+
+    /** Documents of a collection matching equality filters: [id => fields]. */
+    public static function query($collection, array $equals, $limit = 1000)
+    {
+        $filters = [];
+        foreach ($equals as $field => $value) {
+            $filters[] = ['fieldFilter' => ['field' => ['fieldPath' => $field], 'op' => 'EQUAL', 'value' => self::encode($value)]];
+        }
+        $q = ['from' => [['collectionId' => $collection]], 'limit' => (int)$limit];
+        if (count($filters) === 1) {
+            $q['where'] = $filters[0];
+        } elseif ($filters) {
+            $q['where'] = ['compositeFilter' => ['op' => 'AND', 'filters' => $filters]];
+        }
+        $r = self::http()->post(self::base() . ':runQuery', ['structuredQuery' => $q]);
+        if (!$r->successful()) {
+            throw new \RuntimeException('Firestore query failed (' . $r->status() . ')');
+        }
+        $out = [];
+        foreach ((array)$r->json() as $row) {
+            if (!empty($row['document']['name'])) {
+                $out[basename($row['document']['name'])] = array_map([self::class, 'decode'], $row['document']['fields'] ?? []);
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Writes in one commit (all or nothing). Each write: ['path' => ..., 'fields' => [...], 'mode' => 'merge' | 'create'
+     * | 'update']; merge and update only touch the given fields (update needs the document to exist, create needs it
+     * not to exist). Timestamps 'createdAt' / 'updatedAt' given as true become the server time.
+     */
+    public static function commit(array $writes)
+    {
+        $body = ['writes' => []];
+        foreach ($writes as $w) {
+            $fields = $w['fields'];
+            $stamps = [];
+            foreach ($fields as $k => $v) {
+                if ($v === true && in_array($k, ['createdAt', 'updatedAt', 'answeredAt', 'uploadedAt'], true)) {
+                    $stamps[] = $k;
+                    unset($fields[$k]);
+                }
+            }
+            // "documents.key" is sent nested (documents: {key: ...}); the mask names the dotted path, so only that key changes
+            $nested = [];
+            foreach ($fields as $k => $v) {
+                $ref = &$nested;
+                $parts = explode('.', $k);
+                foreach ($parts as $i => $p) {
+                    if ($i === count($parts) - 1) {
+                        $ref[$p] = $v;
+                    } else {
+                        $ref[$p] = isset($ref[$p]) && is_array($ref[$p]) ? $ref[$p] : [];
+                        $ref = &$ref[$p];
+                    }
+                }
+                unset($ref);
+            }
+            $one = ['update' => ['name' => self::name($w['path']), 'fields' => $nested ? array_map([self::class, 'encode'], $nested) : new \stdClass()]];
+            if (($w['mode'] ?? 'merge') !== 'create') {
+                $one['updateMask'] = ['fieldPaths' => array_map(function ($k) { return implode('.', array_map(function ($p) { return preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $p) ? $p : '`' . str_replace('`', '\\`', $p) . '`'; }, explode('.', $k))); }, array_keys($fields))];
+            }
+            if (($w['mode'] ?? '') === 'create') {
+                $one['currentDocument'] = ['exists' => false];
+            } elseif (($w['mode'] ?? '') === 'update') {
+                $one['currentDocument'] = ['exists' => true];
+            }
+            if ($stamps) {
+                $one['updateTransforms'] = array_map(function ($k) { return ['fieldPath' => $k, 'setToServerValue' => 'REQUEST_TIME']; }, $stamps);
+            }
+            $body['writes'][] = $one;
+        }
+        $r = self::http()->post(self::base() . ':commit', $body);
+        if (!$r->successful()) {
+            throw new \RuntimeException('Firestore write failed (' . $r->status() . ')');
+        }
+    }
+
+    /* ------------------------------------------------------------ the agency of the signed-in user */
+
+    /**
+     * [user, agency] for a Firebase uid whose users/{uid} is an agency owner or agent with an existing agency; null
+     * otherwise. A switched-off agency (isActive false) or account (active false) is refused.
+     */
+    public static function agencyOf($uid)
+    {
+        if (!is_string($uid) || !preg_match(self::ID, $uid)) {
+            return null;
+        }
+        $u = self::get('users/' . $uid);
+        if (!$u || !in_array($u['role'] ?? '', self::ROLES, true) || !preg_match(self::ID, (string)($u['agencyId'] ?? ''))
+            || ($u['active'] ?? true) === false) {
+            return null;
+        }
+        $a = self::get('re_agencies/' . $u['agencyId']);
+        if (!$a || ($a['isActive'] ?? true) === false) {
+            return null;
+        }
+        return [$u + ['id' => $uid], $a + ['id' => $u['agencyId']]];
+    }
+
+    public static function isOwner(array $user)
+    {
+        return ($user['role'] ?? '') === 'agency';
+    }
+
+    public static function verified(array $agency)
+    {
+        return ($agency['verification']['status'] ?? 'pending') === 'approved' && ($agency['isDocumentVerify'] ?? false) === true;
+    }
+
+    /* ------------------------------------------------------------ settings, types, currency */
+
+    /** The region's settings (as the admin's RealEstate::settings), with the defaults. */
+    public static function settings($regionId)
+    {
+        $s = is_string($regionId) && preg_match(self::ID, $regionId) ? (self::get('re_settings/' . $regionId) ?: []) : [];
+        $docs = [];
+        foreach ((array)($s['agencyDocuments'] ?? [
+            ['key' => 'business_registration', 'name' => 'Business registration', 'required' => true],
+            ['key' => 'agency_licence', 'name' => 'Real estate agency licence', 'required' => true],
+        ]) as $row) {
+            if (is_array($row) && trim((string)($row['name'] ?? '')) !== '' && preg_match('/^[a-z0-9_]{1,60}$/', (string)($row['key'] ?? ''))) {
+                $docs[] = ['key' => $row['key'], 'name' => trim((string)$row['name']), 'required' => ($row['required'] ?? true) !== false];
+            }
+        }
+        return [
+            'reviewProperties' => array_key_exists('reviewProperties', $s) ? $s['reviewProperties'] !== false : true,
+            'maxPhotos' => max(1, min(50, (int)($s['maxPhotos'] ?? 15))),
+            'estimateAnswerDays' => max(1, min(60, (int)($s['estimateAnswerDays'] ?? 7))),
+            'agencyDocuments' => $docs,
+            'ownershipProofs' => is_array($s['ownershipProofs'] ?? null)
+                ? array_values(array_filter(array_map('strval', $s['ownershipProofs']), 'strlen')) : ['Land title', 'Sale deed', 'Other proof of ownership'],
+        ];
+    }
+
+    /** Active property types, in order: [id => type]. */
+    public static function types()
+    {
+        $t = array_filter(self::query('re_property_types', [], 200), function ($t) { return ($t['isActive'] ?? true) !== false; });
+        uasort($t, function ($a, $b) { return ((int)($a['order'] ?? 0)) <=> ((int)($b['order'] ?? 0)); });
+        return $t;
+    }
+
+    public static function typeName(array $type = null)
+    {
+        if (!$type) {
+            return '';
+        }
+        $names = (array)($type['names'] ?? []);
+        $lang = substr((string)app()->getLocale(), 0, 2);
+        return (string)($names[$lang] ?? '') !== '' ? (string)$names[$lang] : (string)($names['en'] ?? '');
+    }
+
+    /** The currency code of a region ('' when unknown). */
+    public static function currencyOf($regionId)
+    {
+        $r = is_string($regionId) && preg_match(self::ID, $regionId) ? self::get('regions/' . $regionId) : null;
+        $c = $r && preg_match(self::ID, (string)($r['currencyId'] ?? '')) ? self::get('currencies/' . $r['currencyId']) : null;
+        return strtoupper((string)($c['code'] ?? ''));
+    }
+
+    public static function amount($v, $currency = '')
+    {
+        if (!is_numeric($v)) {
+            return '';
+        }
+        $v = (float)$v;
+        $s = floor($v) == $v ? number_format($v, 0, '.', ',') : number_format($v, 2, '.', ',');
+        return trim($s . ' ' . $currency);
+    }
+
+    /** A number as Firestore keeps amounts: an integer when whole, else a float. */
+    public static function num($v)
+    {
+        $f = (float)$v;
+        return floor($f) == $f && abs($f) < PHP_INT_MAX ? (int)$f : $f;
+    }
+
+    /** An amount in the currency's unit: whole for XAF, XOF, GNF, RWF; at most 2 decimals otherwise. Null if not a number >= 0. */
+    public static function money($v, $currency)
+    {
+        if (!is_numeric($v) || (float)$v < 0) {
+            return null;
+        }
+        return self::num(round((float)$v, in_array($currency, self::ZERO_DECIMAL, true) ? 0 : 2));
+    }
+
+    public static function newId()
+    {
+        return substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(24))), 0, 20);
+    }
+
+    public static function display($at)
+    {
+        return $at instanceof \DateTimeInterface
+            ? \DateTimeImmutable::createFromInterface($at)->setTimezone(new \DateTimeZone(config('app.timezone')))->format('d M Y, H:i') : '';
+    }
+
+    public static function badge($status)
+    {
+        return [
+            'draft' => 'badge-secondary', 'pending' => 'badge-warning', 'published' => 'badge-success', 'refused' => 'badge-danger',
+            'rented' => 'badge-info', 'sold' => 'badge-info', 'archived' => 'badge-secondary',
+            'new' => 'badge-warning', 'in_progress' => 'badge-info', 'visit_planned' => 'badge-info', 'done' => 'badge-success', 'cancelled' => 'badge-secondary',
+            'approved' => 'badge-success', 'missing' => 'badge-light',
+            'unpaid' => 'badge-light', 'paid' => 'badge-info', 'refunded' => 'badge-secondary', 'settled' => 'badge-success',
+        ][$status] ?? 'badge-secondary';
+    }
+
+    /* ------------------------------------------------------------ properties */
+
+    /** The agency's properties: [id => property], the latest first. */
+    public static function properties($agencyId)
+    {
+        $rows = self::query('re_properties', ['agencyId' => (string)$agencyId], 2000);
+        uasort($rows, function ($a, $b) { return self::ts($b['updatedAt'] ?? null) <=> self::ts($a['updatedAt'] ?? null); });
+        return $rows;
+    }
+
+    /** One property of the agency (null when it is not the agency's). */
+    public static function property($agencyId, $id)
+    {
+        if (!is_string($id) || !preg_match(self::ID, $id)) {
+            return null;
+        }
+        $p = self::get('re_properties/' . $id);
+        return $p && ($p['agencyId'] ?? '') === $agencyId ? $p + ['id' => $id] : null;
+    }
+
+    /**
+     * The status after the agency saves a property: a new or draft one stays a draft unless sent; sent = "pending"
+     * (the admin reviews it). Only when the region does not review properties AND the agency is verified AND the proof
+     * of ownership is there (the admin's publish rule) is it "published" at once. A published or refused one that is
+     * changed goes back to review. Rented / sold / archived ones are the admin's (null: not editable here).
+     */
+    public static function nextStatus($old, $send, $reviewProperties, $canPublish)
+    {
+        if (in_array($old, ['rented', 'sold', 'archived'], true)) {
+            return null;
+        }
+        if (!$send && in_array($old, ['', 'draft'], true)) {
+            return 'draft';
+        }
+        return !$reviewProperties && $canPublish ? 'published' : 'pending';
+    }
+
+    public static function ts($v)
+    {
+        return $v instanceof \DateTimeInterface ? $v->getTimestamp() : 0;
+    }
+
+    /* ------------------------------------------------------------ sign-up */
+
+    /** The active Real Estate sections [id => ['name', 'regionIds']] and the active regions [id => name], for the sign-up form. */
+    public static function signUpLists()
+    {
+        $sections = [];
+        foreach (self::query('sections', ['serviceTypeFlag' => self::FLAG], 100) as $id => $s) {
+            if (($s['isActive'] ?? true) !== false) {
+                $sections[$id] = ['name' => (string)($s['name'] ?? $id), 'regionIds' => array_values(array_filter((array)($s['regionIds'] ?? []), 'is_string'))];
+            }
+        }
+        $regions = [];
+        foreach (self::query('regions', [], 500) as $id => $r) {
+            if (($r['isActive'] ?? true) !== false) {
+                $regions[$id] = (string)($r['name'] ?? $id);
+            }
+        }
+        asort($regions);
+        return [$sections, $regions];
+    }
+
+    /**
+     * Creates the agency and its owner account for a Firebase sign-in just made in the browser (its ID token already
+     * checked: $uid, $email). One commit, created only if users/{uid} does not exist yet. Returns the agency id.
+     */
+    public static function register($uid, $email, array $in)
+    {
+        $id = self::newId();
+        $cc = '+' . ltrim((string)$in['countryCode'], '+');
+        $phone = preg_replace('/\s+/', '', (string)$in['phoneNumber']);
+        self::commit([
+            ['path' => 'users/' . $uid, 'mode' => 'create', 'fields' => [
+                'id' => $uid, 'firstName' => trim((string)$in['firstName']), 'lastName' => trim((string)($in['lastName'] ?? '')),
+                'email' => strtolower($email), 'countryCode' => $cc, 'phoneNumber' => $phone, 'role' => 'agency', 'agencyId' => $id,
+                'regionId' => (string)$in['regionId'], 'active' => true, 'provider' => 'email', 'appIdentifier' => 'web',
+                'createdAt' => true, 'termsAcceptedAt' => new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
+            ]],
+            ['path' => 're_agencies/' . $id, 'mode' => 'create', 'fields' => [
+                'id' => $id, 'name' => trim((string)$in['name']), 'legalName' => trim((string)($in['legalName'] ?? '')),
+                'registrationNumber' => trim((string)($in['registrationNumber'] ?? '')), 'licenceNumber' => trim((string)($in['licenceNumber'] ?? '')),
+                'description' => '', 'logo' => '', 'email' => strtolower(trim((string)$in['email'])),
+                'phone' => ['countryCode' => $cc, 'phoneNumber' => $phone], 'address' => trim((string)$in['address']), 'city' => trim((string)($in['city'] ?? '')),
+                'sectionId' => (string)$in['sectionId'], 'regionId' => (string)$in['regionId'], 'isActive' => true, 'authorId' => $uid,
+                'verification' => ['status' => 'pending', 'reason' => ''], 'isDocumentVerify' => false, 'documents' => new \ArrayObject(),
+                'adminCommission' => null, 'createdBy' => 'self:' . $uid, 'createdAt' => true, 'updatedAt' => true,
+            ]],
+        ]);
+        return $id;
+    }
+
+    /* ------------------------------------------------------------ documents */
+
+    /**
+     * Where the agency's documents stand against the region's list: [rows => [key, name, required, status, url,
+     * reason], complete => every required one approved].
+     */
+    public static function documents(array $agency, array $asked)
+    {
+        $docs = is_array($agency['documents'] ?? null) ? $agency['documents'] : [];
+        $rows = [];
+        $complete = true;
+        foreach ($asked as $a) {
+            $d = is_array($docs[$a['key']] ?? null) ? $docs[$a['key']] : null;
+            $st = $d && !empty($d['url']) ? (string)($d['status'] ?? 'pending') : 'missing';
+            $rows[] = $a + ['status' => $st, 'url' => (string)($d['url'] ?? ''), 'reason' => (string)($d['reason'] ?? ''), 'uploadedAt' => $d['uploadedAt'] ?? null];
+            if ($a['required'] && $st !== 'approved') {
+                $complete = false;
+            }
+        }
+        return ['rows' => $rows, 'complete' => $complete];
+    }
+
+    /**
+     * The agency sends (or replaces) one document: it waits for the admin's check; an agency already approved goes back
+     * to "pending" (as the admin does when a document changes).
+     */
+    public static function sendDocument(array $agency, $key, $name, $url, $uid)
+    {
+        $fields = [
+            'documents.' . $key => ['name' => $name, 'url' => $url, 'status' => 'pending', 'reason' => '', 'uploadedBy' => 'agency:' . $uid,
+                'uploadedAt' => new \DateTimeImmutable('now', new \DateTimeZone('UTC')), 'reviewedAt' => null, 'reviewedBy' => ''],
+            'updatedAt' => true,
+        ];
+        if (($agency['verification']['status'] ?? '') === 'approved') {
+            $fields['verification'] = ['status' => 'pending', 'reason' => '', 'at' => new \DateTimeImmutable('now', new \DateTimeZone('UTC')), 'by' => 'agency:' . $uid];
+            $fields['isDocumentVerify'] = false;
+        }
+        self::commit([['path' => 're_agencies/' . $agency['id'], 'mode' => 'update', 'fields' => $fields]]);
+    }
+
+    /* ------------------------------------------------------------ requests */
+
+    /** The clients' requests to the agency: [id => request], the latest first. */
+    public static function requests($agencyId)
+    {
+        $rows = self::query('re_requests', ['agencyId' => (string)$agencyId], 2000);
+        uasort($rows, function ($a, $b) { return self::ts($b['createdAt'] ?? null) <=> self::ts($a['createdAt'] ?? null); });
+        return $rows;
+    }
+
+    public static function request($agencyId, $id)
+    {
+        if (!is_string($id) || !preg_match(self::ID, $id)) {
+            return null;
+        }
+        $r = self::get('re_requests/' . $id);
+        return $r && ($r['agencyId'] ?? '') === $agencyId ? $r + ['id' => $id] : null;
+    }
+}

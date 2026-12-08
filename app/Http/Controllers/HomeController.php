@@ -30,6 +30,16 @@ class HomeController extends Controller
         $id = Auth::id();
         $exist = VendorUsers::where('user_id',$id)->first();
         $id=$exist->uuid;
+        // a Real Estate agency (owner or agent) has its own pages (client, 8 Dec)
+        try {
+            $doc = \App\Services\RealEstateAgency::get('users/' . $id);
+        } catch (\Throwable $e) {
+            report($e);
+            $doc = null;
+        }
+        if (in_array($doc['role'] ?? '', \App\Services\RealEstateAgency::ROLES, true)) {
+            return redirect()->route('re.dashboard');
+        }
         return view('home')->with('id',$id);
     }
 

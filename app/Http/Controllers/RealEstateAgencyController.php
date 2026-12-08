@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\EmailVerificationGate;
+use App\Services\RealEstateAgency;
+use Illuminate\Http\Request;
+
+/**
+ * Spideli Real Estate agencies in the Store panel (client's answer, 8 Dec 2026: agencies and their agents sign up, sign
+ * in and work here; the admin keeps Real Estate > Agencies and approves them). Part 1: sign-up, dashboard, the agency's
+ * profile (with its estimate price) and its documents. The pages behind "re.agency" get the agency from the middleware.
+ */
+class RealEstateAgencyController extends Controller
+{
+    /* ------------------------------------------------------------ sign-up (public) */
+
+    public function registerForm()
+    {
+        $sections = $regions = [];
+        $error = null;
+        try {
+            [$sections, $regions] = RealEstateAgency::signUpLists();
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.re_read_error');
+        }
+        return view('auth.register_agency', compact('sections', 'regions', 'error'));
+    }
+
+    /**
+     * The browser has just made the Firebase sign-in (e-mail and password) and sends its ID token with the form: the
+     * agency and its owner account are created here, together. JSON; on an error the browser removes the sign-in.
+     */
+    public function register(Request $request)
+    {
+        $v = validator($request->all(), [
+            'idToken' => 'required|string|max:4000',
+            'name' => 'required|string|max:120',
+            'legalName' => 'nullable|string|max:160',
+            'registrationNumber' => 'nullable|string|max:80',
+            'licenceNumber' => 'nullable|string|max:80',
+            'email' => 'required|email|max:160',
+            'countryCode' => ['required', 'string', 'max:6', 'regex:/^\+?[0-9]{1,4}$/'],
+            'phoneNumber' => ['required', 'string', 'max:20', 'regex:/^[0-9 ]{4,20}$/'],
+            'address' => 'required|string|max:300',
+            'city' => 'nullable|string|max:80',
+            'sectionId' => ['required', 'string', 'regex:' . RealEstateAgency::ID],
+            'regionId' => ['required', 'string', 'regex:' . RealEstateAgency::ID],
+            'firstName' => 'required|string|max:60',
+            'lastName' => 'nullable|string|max:60',
+            'loginEmail' => 'required|email|max:160',
+            'acceptTerms' => 'accepted',
+        ]);
+        if ($v->fails()) {
+            return response()->json(['ok' => false, 'message' => $v->errors()->first()], 422);
+        }
+        $in = $v->validated();
+        $claims = app(EmailVerificationGate::class)->claims($in["idToken"]);
+        $uid = (string)($claims['sub'] ?? '');
+        if ($uid === '' || strtolower((string)($claims['email'] ?? '')) !== strtolower(trim($in['loginEmail']))) {
+            return response()->json(['ok' => false, 'message' => trans('lang.re_signup_token')], 403);
+        }
+        try {
+            [$sections, $regions] = RealEstateAgency::signUpLists();
+            $sec = $sections[$in['sectionId']] ?? null;
+            if (!$sec || !isset($regions[$in['regionId']]) || ($sec['regionIds'] && !in_array($in['regionId'], $sec['regionIds'], true))) {
+                return response()->json(['ok' => false, 'message' => trans('lang.re_signup_section_region')], 422);
+            }
+            if (RealEstateAgency::get('users/' . $uid)) {
+                return response()->json(['ok' => false, 'message' => trans('lang.re_signup_exists'), 'keep' => true], 409);
+            }
+            RealEstateAgency::register($uid, (string)$claims['email'], $in);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['ok' => false, 'message' => trans('lang.re_save_failed')], 500);
+        }
+        session()->flash('re_login_ok', trans('lang.re_signup_done'));
+        return response()->json(['ok' => true, 'redirect' => route('login')]);
+    }
+
+    /* ------------------------------------------------------------ the agency's pages */
+
+    public function dashboard(Request $request)
+    {
+        $agency = $request->attributes->get('reAgency');
+        $error = null;
+        $props = $reqs = [];
+        $settings = RealEstateAgency::settings('');
+        try {
+            $settings = RealEstateAgency::settings((string)($agency['regionId'] ?? ''));
+            $props = RealEstateAgency::properties($agency['id']);
+            $reqs = RealEstateAgency::requests($agency['id']);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.re_read_error');
+        }
+        $byStatus = [];
+        foreach ($props as $p) {
+            $s = (string)($p['status'] ?? 'draft');
+            $byStatus[$s] = ($byStatus[$s] ?? 0) + 1;
+        }
+        $newRequests = count(array_filter($reqs, function ($r) { return ($r['status'] ?? 'new') === 'new'; }));
+        $docs = RealEstateAgency::documents($agency, $settings['agencyDocuments']);
+        return view('realestate.dashboard', compact('byStatus', 'newRequests', 'docs', 'error') + ['propertyCount' => count($props), 'requestCount' => count($reqs)]);
+    }
+
+    public function profile(Request $request)
+    {
+        $agency = $request->attributes->get('reAgency');
+        $currency = '';
+        $sectionName = '';
+        try {
+            $currency = RealEstateAgency::currencyOf((string)($agency['regionId'] ?? ''));
+            $sec = preg_match(RealEstateAgency::ID, (string)($agency['sectionId'] ?? '')) ? RealEstateAgency::get('sections/' . $agency['sectionId']) : null;
+            $sectionName = (string)($sec['name'] ?? '');
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        return view('realestate.profile', compact('currency', 'sectionName'));
+    }
+
+    public function saveProfile(Request $request)
+    {
+        $agency = $request->attributes->get('reAgency');
+        $data = $request->validate([
+            'name' => 'required|string|max:120',
+            'legalName' => 'nullable|string|max:160',
+            'registrationNumber' => 'nullable|string|max:80',
+            'licenceNumber' => 'nullable|string|max:80',
+            'description' => 'nullable|string|max:2000',
+            'logo' => ['nullable', 'string', 'max:1000', 'regex:#^https://#i'],
+            'email' => 'required|email|max:160',
+            'countryCode' => ['required', 'string', 'max:6', 'regex:/^\+?[0-9]{1,4}$/'],
+            'phoneNumber' => ['required', 'string', 'max:20', 'regex:/^[0-9 ]{4,20}$/'],
+            'address' => 'required|string|max:300',
+            'city' => 'nullable|string|max:80',
+            'estimatePrice' => 'nullable|numeric|min:0|max:1000000000',
+        ]);
+        try {
+            $currency = RealEstateAgency::currencyOf((string)($agency['regionId'] ?? ''));
+            $cc = '+' . ltrim($data['countryCode'], '+');
+            $price = ($data['estimatePrice'] ?? '') === '' || $data['estimatePrice'] === null ? null : RealEstateAgency::money($data['estimatePrice'], $currency);
+            RealEstateAgency::commit([['path' => 're_agencies/' . $agency['id'], 'mode' => 'update', 'fields' => [
+                'name' => trim($data['name']), 'legalName' => trim((string)($data['legalName'] ?? '')),
+                'registrationNumber' => trim((string)($data['registrationNumber'] ?? '')), 'licenceNumber' => trim((string)($data['licenceNumber'] ?? '')),
+                'description' => trim((string)($data['description'] ?? '')), 'logo' => (string)($data['logo'] ?? ''),
+                'email' => strtolower(trim($data['email'])), 'phone' => ['countryCode' => $cc, 'phoneNumber' => preg_replace('/\s+/', '', $data['phoneNumber'])],
+                'address' => trim($data['address']), 'city' => trim((string)($data['city'] ?? '')),
+                // the price of an estimate (client, 8 Dec: paid; user: each agency sets its own); empty = no estimates
+                'estimatePrice' => $price !== null && $price > 0 ? $price : null,
+                'updatedAt' => true,
+            ]]]);
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->withInput()->with('re_error', trans('lang.re_save_failed'));
+        }
+        return redirect()->route('re.profile')->with('re_ok', trans('lang.re_profile_saved'));
+    }
+
+    public function documents(Request $request)
+    {
+        $agency = $request->attributes->get('reAgency');
+        $error = null;
+        $docs = ['rows' => [], 'complete' => false];
+        try {
+            $docs = RealEstateAgency::documents($agency, RealEstateAgency::settings((string)($agency['regionId'] ?? ''))['agencyDocuments']);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.re_read_error');
+        }
+        return view('realestate.documents', compact('docs', 'error'));
+    }
+
+    /** One document sent (the file is in Firebase Storage; its https link comes here). */
+    public function saveDocument(Request $request, $key)
+    {
+        $agency = $request->attributes->get('reAgency');
+        $user = $request->attributes->get('reUser');
+        $url = (string)$request->input('url');
+        if (!preg_match('#^https://firebasestorage\.googleapis\.com/#', $url) || strlen($url) > 1000) {
+            return redirect()->route('re.documents')->with('re_error', trans('lang.re_doc_bad_link'));
+        }
+        try {
+            $asked = array_column(RealEstateAgency::settings((string)($agency['regionId'] ?? ''))['agencyDocuments'], 'name', 'key');
+            if (!isset($asked[$key])) {
+                return redirect()->route('re.documents')->with('re_error', trans('lang.re_doc_unknown'));
+            }
+            RealEstateAgency::sendDocument($agency, (string)$key, $asked[$key], $url, $user['id']);
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect()->route('re.documents')->with('re_error', trans('lang.re_save_failed'));
+        }
+        return redirect()->route('re.documents')->with('re_ok', trans('lang.re_doc_sent'));
+    }
+}

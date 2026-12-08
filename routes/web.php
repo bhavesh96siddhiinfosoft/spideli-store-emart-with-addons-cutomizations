@@ -26,6 +26,21 @@ Route::get('register/phone', function () {
     return view('auth.phone_register');
 })->name('register.phone');
 
+// Real Estate agencies (client's answer, 8 Dec 2026): they sign up, sign in and work in this panel. The sign-up is
+// public; the agency pages need an agency account (middleware re.agency, checked on the server), not a store
+// subscription.
+Route::get('register/agency', [App\Http\Controllers\RealEstateAgencyController::class, 'registerForm'])->name('register.agency');
+Route::post('register/agency', [App\Http\Controllers\RealEstateAgencyController::class, 'register'])->middleware('throttle:10,1')->name('register.agency.store');
+Route::middleware(['auth', 're.agency'])->prefix('real-estate')->name('re.')->group(function () {
+    Route::get('/', [App\Http\Controllers\RealEstateAgencyController::class, 'dashboard'])->name('dashboard');
+});
+Route::middleware(['auth', 're.agency:owner'])->prefix('real-estate')->name('re.')->group(function () {
+    Route::get('/agency', [App\Http\Controllers\RealEstateAgencyController::class, 'profile'])->name('profile');
+    Route::post('/agency', [App\Http\Controllers\RealEstateAgencyController::class, 'saveProfile'])->name('profile.save');
+    Route::get('/documents', [App\Http\Controllers\RealEstateAgencyController::class, 'documents'])->name('documents');
+    Route::post('/documents/{key}', [App\Http\Controllers\RealEstateAgencyController::class, 'saveDocument'])->where('key', '[a-z0-9_]{1,60}')->name('documents.save');
+});
+
 
 Route::post('store-firebase-service', [App\Http\Controllers\HomeController::class, 'storeServiceFile'])->name('storeServiceFile');
 Route::get('subscription-plan', [App\Http\Controllers\SubscriptionController::class, 'show'])->name('subscription-plan.show');

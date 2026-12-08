@@ -154,6 +154,9 @@
                             @endforeach
                         @endif
 
+                        {{-- Real Estate agencies (client, 8 Dec) --}}
+                        @if (session('re_login_ok'))<div class="alert alert-success">{{ session('re_login_ok') }}</div>@endif
+                        @if (session('re_login_error'))<div class="alert alert-danger">{{ session('re_login_error') }}</div>@endif
                         <form class="form-horizontal form-material" name="login" id="login-box" action="#">
                             @csrf
                             <div class="box-title m-b-20">{{ trans('lang.login') }}</div>
@@ -198,6 +201,11 @@
                                     <div class="radio radio-info radio-inline">
                                         <input type="radio" name="role" id="role_employee" value="employee">
                                         <label for="role_employee"> {{ trans('lang.employee') }} </label>
+                                    </div>
+                                    {{-- Real Estate agencies and their agents (client, 8 Dec) --}}
+                                    <div class="radio radio-info radio-inline">
+                                        <input type="radio" name="role" id="role_agency" value="agency">
+                                        <label for="role_agency"> {{ trans('lang.re_login_agency') }} </label>
                                     </div>
                                   </div>
                                 </div>
@@ -249,6 +257,10 @@
 
                                         <i class="fa fa-phone"> </i> {{ trans('lang.signup_with_phone') }}
 
+                                    </a>
+                                    <a href="{{ route('register.agency') }}" id="btn-signup-agency"
+                                        class="btn btn-dark btn-lg btn-block text-uppercase waves-effect waves-light btn btn-primary">
+                                        <i class="fa fa-building"> </i> {{ trans('lang.re_signup_agency') }}
                                     </a>
 
 
@@ -476,7 +488,7 @@
                         console.log(userEmail);                      
                         database.collection("users").where("email", "==", userEmail).get().then(async function(snapshots) {
                             var userData = snapshots.docs[0].data();
-                            if (userData.role !== role) {
+                            if (userData.role !== role && !(role === 'agency' && userData.role === 'agency_agent')) {
                                 $("#password_required").html(
                                     `<p>{{ trans('lang.selected_role') }} (${role}) {{ trans('lang.does_not_match_your_account_type') }} (${userData.role}).</p>`
                                 ).css('color','red');
@@ -596,6 +608,35 @@
                                         }
                                     })
 
+                                } else if (role === "agency") {
+                                    /* Real Estate agency or agent: signed in like an employee; the server checks the
+                                     * agency on each of its pages (re.agency). */
+                                    var agencyToken = await result.user.getIdToken().catch(function () { return ''; });
+                                    $.ajax({
+                                        type: 'POST',
+                                        url: "{{ route('setToken') }}",
+                                        data: {
+                                            id: uid, userId: userData.id || uid, email: email, password: password,
+                                            firstName: userData.firstName || '', lastName: userData.lastName || '',
+                                            profilePicture: userData.profilePictureURL || '', isSubscribed: '', idToken: agencyToken
+                                        },
+                                        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+                                        success: function(data) {
+                                            if (!data.access && data.reason === 'email_not_verified' && window.spideliEmailVerification) {
+                                                $("#password_required").css('color', 'red');
+                                                spideliEmailVerification.show(document.getElementById('password_required'), EV_TEXTS, email, password, '{{ app()->getLocale() }}');
+                                                return;
+                                            }
+                                            if (data.access) {
+                                                window.location = "{{ route('re.dashboard') }}";
+                                            } else {
+                                                $("#password_required").html("Login failed - token issue");
+                                            }
+                                        },
+                                        error: function() {
+                                            $("#password_required").html("Server error during login");
+                                        }
+                                    });
                                 } else if (role === "employee") {
                                     userToken.then(token => {
                                         $.ajax({

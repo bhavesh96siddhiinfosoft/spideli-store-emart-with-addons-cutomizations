@@ -66,5 +66,6 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'check.subscription' => \App\Http\Middleware\CheckSubscriptionPlan::class,
+        're.agency' => \App\Http\Middleware\RealEstateAgencyAccess::class,   // Real Estate agencies (client, 8 Dec)
     ];
 }

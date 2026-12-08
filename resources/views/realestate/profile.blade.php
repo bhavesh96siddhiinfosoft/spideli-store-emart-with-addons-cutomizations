@@ -1,0 +1,84 @@
+@extends('layouts.app')
+{{-- Real Estate agency: its details (as the admin's agency form), its logo and the price of an estimate (client, 8 Dec:
+     estimates are paid; user: each agency sets its own price). The section and the region are the admin's. --}}
+@section('content')
+@php
+    $v = function ($k, $d = '') use ($reAgency) { return old($k, $reAgency[$k] ?? $d); };
+    $phone = is_array($reAgency['phone'] ?? null) ? $reAgency['phone'] : [];
+@endphp
+<div class="page-wrapper">
+    @include('realestate._top', ['pageTitle' => trans('lang.re_agency_profile')])
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="{{ route('re.profile.save') }}" id="re_profile_form">
+                    @csrf
+                    <div class="row restaurant_payout_create"><div class="restaurant_payout_create-inner">
+                        <fieldset>
+                            <legend>{{ trans('lang.re_agency_details') }}</legend>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_name">{{ trans('lang.re_agency_name') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_name" name="name" maxlength="120" required value="{{ $v('name') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_legal">{{ trans('lang.re_legal_name') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_legal" name="legalName" maxlength="160" value="{{ $v('legalName') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_reg">{{ trans('lang.re_registration_number') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_reg" name="registrationNumber" maxlength="80" value="{{ $v('registrationNumber') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_lic">{{ trans('lang.re_licence_number') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_lic" name="licenceNumber" maxlength="80" value="{{ $v('licenceNumber') }}"></div></div>
+                            <div class="form-group row width-100"><label class="col-3 control-label" for="rp_desc">{{ trans('lang.description') }}</label>
+                                <div class="col-7"><textarea class="form-control" id="rp_desc" name="description" rows="3" maxlength="2000">{{ $v('description') }}</textarea></div></div>
+                            <div class="form-group row width-100"><label class="col-3 control-label">{{ trans('lang.re_logo') }}</label>
+                                <div class="col-7">
+                                    <input type="hidden" name="logo" id="rp_logo" value="{{ $v('logo') }}">
+                                    <img id="rp_logo_img" src="{{ $v('logo') }}" alt="" style="max-width:120px;{{ $v('logo') ? '' : 'display:none' }}" class="mb-2 rounded d-block">
+                                    <input type="file" accept="image/*" id="rp_logo_file" class="form-control">
+                                    <div class="form-text text-muted re-upload-state"></div>
+                                </div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label">{{ trans('lang.re_section') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" value="{{ $sectionName }}" disabled></div></div>
+                        </fieldset>
+                        <fieldset>
+                            <legend>{{ trans('lang.re_contact') }}</legend>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_email">{{ trans('lang.email') }}</label>
+                                <div class="col-7"><input type="email" class="form-control" id="rp_email" name="email" maxlength="160" required value="{{ $v('email') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_phone">{{ trans('lang.phone') }}</label>
+                                <div class="col-7 d-flex"><input type="text" class="form-control mr-2" style="max-width:90px" name="countryCode" maxlength="6" required value="{{ old('countryCode', $phone['countryCode'] ?? '') }}">
+                                    <input type="text" class="form-control" id="rp_phone" name="phoneNumber" maxlength="20" required value="{{ old('phoneNumber', $phone['phoneNumber'] ?? '') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_address">{{ trans('lang.address') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_address" name="address" maxlength="300" required value="{{ $v('address') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_city">{{ trans('lang.re_city') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_city" name="city" maxlength="80" value="{{ $v('city') }}"></div></div>
+                        </fieldset>
+                        <fieldset>
+                            <legend>{{ trans('lang.re_estimate') }}</legend>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_estimate">{{ trans('lang.re_estimate_price') }} {{ $currency ? '(' . $currency . ')' : '' }}</label>
+                                <div class="col-7"><input type="number" class="form-control" id="rp_estimate" name="estimatePrice" min="0" step="{{ in_array($currency, App\Services\RealEstateAgency::ZERO_DECIMAL, true) ? '1' : '0.01' }}" value="{{ old('estimatePrice', $reAgency['estimatePrice'] ?? '') }}">
+                                    <div class="form-text text-muted">{{ trans('lang.re_estimate_price_help') }}</div></div></div>
+                        </fieldset>
+                    </div></div>
+                    <div class="form-group col-12 text-center btm-btn">
+                        <button type="submit" class="btn btn-primary save-form-btn"><i class="fa fa-save"></i> {{ trans('lang.save') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+@section('scripts')
+<script>
+    /* The logo goes to Firebase Storage first; its link is saved with the form. */
+    $('#rp_logo_file').on('change', async function () {
+        var f = this.files && this.files[0];
+        var $st = $(this).siblings('.re-upload-state');
+        if (!f) { return; }
+        if (!/^image\//.test(f.type) || f.size > 5 * 1024 * 1024) { $st.text({!! json_encode(trans('lang.re_upload_image_only')) !!}); return; }
+        $st.text({!! json_encode(trans('lang.re_uploading')) !!});
+        try {
+            var ref = firebase.storage().ref('real_estate/{{ $reAgency['id'] }}/logo_' + Date.now() + '_' + f.name.replace(/[^A-Za-z0-9._-]/g, '_'));
+            var snap = await ref.put(f, { contentType: f.type });
+            var url = await snap.ref.getDownloadURL();
+            $('#rp_logo').val(url); $('#rp_logo_img').attr('src', url).show(); $st.text({!! json_encode(trans('lang.re_uploaded_save')) !!});
+        } catch (e) { $st.text({!! json_encode(trans('lang.re_upload_failed')) !!}); }
+    });
+</script>
+@endsection

@@ -1,3 +1,7 @@
+{{-- Real Estate agencies (client, 8 Dec): an agency owner or agent gets its own menu; stores and employees keep theirs. --}}
+@if (in_array($authRole ?? '', ['agency', 'agency_agent'], true))
+@include('realestate._menu')
+@else
 <nav class="sidebar-nav">
     <ul id="sidebarnav">
         <li class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"><a class="waves-effect waves-dark"
@@ -623,3 +627,4 @@
         return "";
     }
 </script>
+@endif

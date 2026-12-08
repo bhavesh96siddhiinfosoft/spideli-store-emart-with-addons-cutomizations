@@ -1,0 +1,16 @@
+{{-- Real Estate agency menu (client, 8 Dec: agencies and their agents work in the Store panel). The owner manages the
+     agency (profile, documents, agents); agents work on its properties and requests. --}}
+@php $reIsOwner = ($authRole ?? '') === 'agency'; @endphp
+<nav class="sidebar-nav">
+    <ul id="sidebarnav">
+        <li class="{{ request()->routeIs('re.dashboard') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.dashboard') }}" aria-expanded="false">
+                <i class="mdi mdi-home"></i><span class="hide-menu">{{ trans('lang.dashboard') }}</span></a></li>
+        @if ($reIsOwner)
+            <li class="{{ request()->routeIs('re.profile') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.profile') }}" aria-expanded="false">
+                    <i class="mdi mdi-domain"></i><span class="hide-menu">{{ trans('lang.re_agency_profile') }}</span></a></li>
+            <li class="{{ request()->routeIs('re.documents') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.documents') }}" aria-expanded="false">
+                    <i class="mdi mdi-file-document"></i><span class="hide-menu">{{ trans('lang.re_documents') }}</span></a></li>
+        @endif
+    </ul>
+    <p class="web_version"></p>
+</nav>
