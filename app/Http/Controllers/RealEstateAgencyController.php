@@ -17,15 +17,15 @@ class RealEstateAgencyController extends Controller
 
     public function registerForm()
     {
-        $sections = $regions = [];
+        $sections = $regions = $regionCountries = [];
         $error = null;
         try {
-            [$sections, $regions] = RealEstateAgency::signUpLists();
+            [$sections, $regions, $regionCountries] = RealEstateAgency::signUpLists();
         } catch (\Throwable $e) {
             report($e);
             $error = trans('lang.re_read_error');
         }
-        return view('auth.register_agency', compact('sections', 'regions', 'error'));
+        return view('auth.register_agency', compact('sections', 'regions', 'regionCountries', 'error'));
     }
 
     /**
@@ -45,6 +45,9 @@ class RealEstateAgencyController extends Controller
             'phoneNumber' => ['required', 'string', 'max:20', 'regex:/^[0-9 ]{4,20}$/'],
             'address' => 'required|string|max:300',
             'city' => 'nullable|string|max:80',
+            'zipCode' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9 \-]{1,20}$/'],
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'sectionId' => ['required', 'string', 'regex:' . RealEstateAgency::ID],
             'regionId' => ['required', 'string', 'regex:' . RealEstateAgency::ID],
             'firstName' => 'required|string|max:60',
@@ -110,14 +113,17 @@ class RealEstateAgencyController extends Controller
         $agency = $request->attributes->get('reAgency');
         $currency = '';
         $sectionName = '';
+        $country = '';
         try {
             $currency = RealEstateAgency::currencyOf((string)($agency['regionId'] ?? ''));
+            $reg = preg_match(RealEstateAgency::ID, (string)($agency['regionId'] ?? '')) ? RealEstateAgency::get('regions/' . $agency['regionId']) : null;
+            $country = preg_match('/^[A-Za-z]{2}$/', (string)($reg['countryCode'] ?? '')) ? strtoupper($reg['countryCode']) : '';
             $sec = preg_match(RealEstateAgency::ID, (string)($agency['sectionId'] ?? '')) ? RealEstateAgency::get('sections/' . $agency['sectionId']) : null;
             $sectionName = (string)($sec['name'] ?? '');
         } catch (\Throwable $e) {
             report($e);
         }
-        return view('realestate.profile', compact('currency', 'sectionName'));
+        return view('realestate.profile', compact('currency', 'sectionName', 'country'));
     }
 
     public function saveProfile(Request $request)
@@ -135,6 +141,9 @@ class RealEstateAgencyController extends Controller
             'phoneNumber' => ['required', 'string', 'max:20', 'regex:/^[0-9 ]{4,20}$/'],
             'address' => 'required|string|max:300',
             'city' => 'nullable|string|max:80',
+            'zipCode' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9 \-]{1,20}$/'],
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'estimatePrice' => 'nullable|numeric|min:0|max:1000000000',
         ]);
         try {
@@ -147,6 +156,9 @@ class RealEstateAgencyController extends Controller
                 'description' => trim((string)($data['description'] ?? '')), 'logo' => (string)($data['logo'] ?? ''),
                 'email' => strtolower(trim($data['email'])), 'phone' => ['countryCode' => $cc, 'phoneNumber' => preg_replace('/\s+/', '', $data['phoneNumber'])],
                 'address' => trim($data['address']), 'city' => trim((string)($data['city'] ?? '')),
+                'zipCode' => trim((string)($data['zipCode'] ?? '')),
+                // the place chosen in Google's suggestions; an address typed without choosing keeps the old one only if unchanged
+                'location' => RealEstateAgency::location($data) ?? (trim($data['address']) === trim((string)($agency['address'] ?? '')) ? ($agency['location'] ?? null) : null),
                 // the price of an estimate (client, 8 Dec: paid; user: each agency sets its own); empty = no estimates
                 'estimatePrice' => $price !== null && $price > 0 ? $price : null,
                 'updatedAt' => true,

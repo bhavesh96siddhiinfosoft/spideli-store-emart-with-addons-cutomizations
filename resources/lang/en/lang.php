@@ -1456,10 +1456,14 @@ return [
     're_section_help' => 'Select the Real Estate section of Spideli',
     're_region_help' => 'Select the region your agency works in',
     're_agency_email_help' => 'Insert the agency\'s contact e-mail',
-    're_address_help' => 'Insert the agency\'s address',
+    're_address_help' => 'Start typing and choose the address in the list',
     're_city_help' => 'Insert the city',
     're_login_email_help' => 'Insert the e-mail you will sign in with',
     're_password_again_help' => 'Insert the same password again',
+    're_zip_code' => 'Zip code',
+    're_zip_code_help' => 'Filled from the address chosen; you can change it',
+    're_address_placeholder' => 'Start typing the address...',
+    're_signup_pick_address' => 'Please choose the address in the list of suggestions (it keeps its position on the map).',
 ];
 ?>
 

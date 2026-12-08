@@ -5,6 +5,7 @@
 @php
     $v = function ($k, $d = '') use ($reAgency) { return old($k, $reAgency[$k] ?? $d); };
     $phone = is_array($reAgency['phone'] ?? null) ? $reAgency['phone'] : [];
+    $loc = is_array($reAgency['location'] ?? null) ? $reAgency['location'] : [];
 @endphp
 <div class="page-wrapper">
     @include('realestate._top', ['pageTitle' => trans('lang.re_agency_profile')])
@@ -44,9 +45,13 @@
                                 <div class="col-7 d-flex"><input type="text" class="form-control mr-2" style="max-width:90px" name="countryCode" maxlength="6" required value="{{ old('countryCode', $phone['countryCode'] ?? '') }}">
                                     <input type="text" class="form-control" id="rp_phone" name="phoneNumber" maxlength="20" required value="{{ old('phoneNumber', $phone['phoneNumber'] ?? '') }}"></div></div>
                             <div class="form-group row width-50"><label class="col-3 control-label" for="rp_address">{{ trans('lang.address') }}</label>
-                                <div class="col-7"><input type="text" class="form-control" id="rp_address" name="address" maxlength="300" required value="{{ $v('address') }}"></div></div>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_address" name="address" maxlength="300" required autocomplete="off" value="{{ $v('address') }}" placeholder="{{ trans('lang.re_address_placeholder') }}">
+                                    <input type="hidden" name="latitude" id="rp_lat" value="{{ old('latitude', $loc['latitude'] ?? '') }}"><input type="hidden" name="longitude" id="rp_lng" value="{{ old('longitude', $loc['longitude'] ?? '') }}">
+                                    <div class="form-text text-muted">{{ trans('lang.re_address_help') }}</div></div></div>
                             <div class="form-group row width-50"><label class="col-3 control-label" for="rp_city">{{ trans('lang.re_city') }}</label>
                                 <div class="col-7"><input type="text" class="form-control" id="rp_city" name="city" maxlength="80" value="{{ $v('city') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_zip">{{ trans('lang.re_zip_code') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_zip" name="zipCode" maxlength="20" value="{{ $v('zipCode') }}"></div></div>
                         </fieldset>
                         <fieldset>
                             <legend>{{ trans('lang.re_estimate') }}</legend>
@@ -65,7 +70,11 @@
 </div>
 @endsection
 @section('scripts')
+@include('realestate._address_autocomplete')
 <script>
+    /* Google address suggestions in the agency's country (its region's countryCode) */
+    $(function () { reAddressAutocomplete({ input: '#rp_address', lat: '#rp_lat', lng: '#rp_lng', city: '#rp_city', zip: '#rp_zip',
+        country: function () { return {!! json_encode($country) !!}; } }); });
     /* The logo goes to Firebase Storage first; its link is saved with the form. */
     $('#rp_logo_file').on('change', async function () {
         var f = this.files && this.files[0];

@@ -116,7 +116,8 @@
                         <div class="form-group row width-50">
                             <label class="col-3 control-label">{{ trans('lang.address') }}<span class="required-field"></span></label>
                             <div class="col-7">
-                                <input type="text" class="form-control" id="ra_address" maxlength="300">
+                                <input type="text" class="form-control" id="ra_address" maxlength="300" autocomplete="off" placeholder="{{ trans('lang.re_address_placeholder') }}">
+                                <input type="hidden" id="ra_lat"><input type="hidden" id="ra_lng">
                                 <div class="form-text text-muted">{{ trans('lang.re_address_help') }}</div>
                             </div>
                         </div>
@@ -126,6 +127,14 @@
                             <div class="col-7">
                                 <input type="text" class="form-control" id="ra_city" maxlength="80">
                                 <div class="form-text text-muted">{{ trans('lang.re_city_help') }}</div>
+                            </div>
+                        </div>
+
+                        <div class="form-group row width-50">
+                            <label class="col-3 control-label">{{ trans('lang.re_zip_code') }}</label>
+                            <div class="col-7">
+                                <input type="text" class="form-control" id="ra_zip" maxlength="20">
+                                <div class="form-text text-muted">{{ trans('lang.re_zip_code_help') }}</div>
                             </div>
                         </div>
 
@@ -207,8 +216,10 @@
 <script src="{{ asset('js/crypto-js.js') }}"></script>
 <script src="{{ asset('js/jquery.cookie.js') }}"></script>
 <script src="{{ asset('js/jquery.validate.js') }}"></script>
+@include('realestate._address_autocomplete')
 <script>
     var RA_TEXT = {!! json_encode([
+        'pickAddress' => trans('lang.re_signup_pick_address'),
         'required' => trans('lang.re_signup_required'),
         'passwords' => trans('lang.re_signup_passwords'),
         'failed' => trans('lang.re_save_failed'),
@@ -217,6 +228,9 @@
         'section' => trans('lang.re_choose'),
     ]) !!};
     var RA_REGIONS = {!! json_encode($regions) !!};
+    var RA_REGION_COUNTRY = {!! json_encode($regionCountries) !!};   // region id => ISO country code (regions.countryCode)
+    var RA_ADDRESS = { input: '#ra_address', lat: '#ra_lat', lng: '#ra_lng', city: '#ra_city', zip: '#ra_zip',
+        country: function () { return RA_REGION_COUNTRY[$('#ra_region').val()] || ''; } };
     var database = firebase.firestore();
 
     $(document).ready(function () {
@@ -238,6 +252,17 @@
                 }
             }
         }).catch(function () {});
+        reAddressAutocomplete(RA_ADDRESS);
+    });
+
+    /* The region chosen sets the phone's country code and the country of the address suggestions (user, 8 Dec). */
+    $('#ra_region').on('change', function () {
+        var iso = RA_REGION_COUNTRY[$(this).val()] || '';
+        if (iso) {
+            var $opt = $('#country_selector option').filter(function () { return ($(this).attr('code') || '').toUpperCase() === iso.toUpperCase(); }).first();
+            if ($opt.length && $('#country_selector').val() !== $opt.val()) { $('#country_selector').val($opt.val()).trigger('change'); }
+        }
+        if (RA_ADDRESS.restrict) { RA_ADDRESS.restrict(); }
     });
 
     /* Only the regions a section serves (all when it lists none). */
@@ -258,11 +283,13 @@
             name: $('#ra_name').val().trim(), legalName: $('#ra_legal').val().trim(), registrationNumber: $('#ra_reg').val().trim(),
             licenceNumber: $('#ra_lic').val().trim(), sectionId: $('#ra_section').val() || '', regionId: $('#ra_region').val() || '',
             email: $('#ra_email').val().trim(), countryCode: '+' + ($('#country_selector').val() || ''), phoneNumber: $('#ra_phone').val().trim(),
-            address: $('#ra_address').val().trim(), city: $('#ra_city').val().trim(), firstName: $('#ra_first').val().trim(),
+            address: $('#ra_address').val().trim(), city: $('#ra_city').val().trim(), zipCode: $('#ra_zip').val().trim(),
+            latitude: $('#ra_lat').val(), longitude: $('#ra_lng').val(), firstName: $('#ra_first').val().trim(),
             lastName: $('#ra_last').val().trim(), loginEmail: $('#ra_login').val().trim().toLowerCase()
         };
         var pass = $('#ra_pass').val(), pass2 = $('#ra_pass2').val();
         if (!f.name || !f.sectionId || !f.regionId || !f.email || f.countryCode === '+' || !f.phoneNumber || !f.address || !f.firstName || !f.loginEmail || !pass) { raShow(RA_TEXT.required); return; }
+        if (reMapsReady && (!f.latitude || !f.longitude)) { raShow(RA_TEXT.pickAddress); return; }   // a suggestion must be chosen when Maps works
         if (pass.length < 8 || pass !== pass2) { raShow(RA_TEXT.passwords); return; }
         if (!$('#accept_terms').is(':checked')) { $('.accept-terms-error').show(); return; }
         $('.error_top').hide(); $('#data-table_processing').show(); $('#ra_submit').prop('disabled', true);

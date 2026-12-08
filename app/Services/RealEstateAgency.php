@@ -365,7 +365,10 @@ class RealEstateAgency
 
     /* ------------------------------------------------------------ sign-up */
 
-    /** The active Real Estate sections [id => ['name', 'regionIds']] and the active regions [id => name], for the sign-up form. */
+    /**
+     * The active Real Estate sections [id => ['name', 'regionIds']], the active regions [id => name] and their ISO
+     * country codes [id => 'IN'] (regions.countryCode: the phone's country code and the address suggestions follow it).
+     */
     public static function signUpLists()
     {
         $sections = [];
@@ -375,13 +378,18 @@ class RealEstateAgency
             }
         }
         $regions = [];
+        $countries = [];
         foreach (self::query('regions', [], 500) as $id => $r) {
             if (($r['isActive'] ?? true) !== false) {
                 $regions[$id] = (string)($r['name'] ?? $id);
+                $cc = strtoupper((string)($r['countryCode'] ?? ''));
+                if (preg_match('/^[A-Z]{2}$/', $cc)) {
+                    $countries[$id] = $cc;
+                }
             }
         }
         asort($regions);
-        return [$sections, $regions];
+        return [$sections, $regions, $countries];
     }
 
     /**
@@ -405,12 +413,24 @@ class RealEstateAgency
                 'registrationNumber' => trim((string)($in['registrationNumber'] ?? '')), 'licenceNumber' => trim((string)($in['licenceNumber'] ?? '')),
                 'description' => '', 'logo' => '', 'email' => strtolower(trim((string)$in['email'])),
                 'phone' => ['countryCode' => $cc, 'phoneNumber' => $phone], 'address' => trim((string)$in['address']), 'city' => trim((string)($in['city'] ?? '')),
+                'zipCode' => trim((string)($in['zipCode'] ?? '')), 'location' => self::location($in),
                 'sectionId' => (string)$in['sectionId'], 'regionId' => (string)$in['regionId'], 'isActive' => true, 'authorId' => $uid,
                 'verification' => ['status' => 'pending', 'reason' => ''], 'isDocumentVerify' => false, 'documents' => new \ArrayObject(),
                 'adminCommission' => null, 'createdBy' => 'self:' . $uid, 'createdAt' => true, 'updatedAt' => true,
             ]],
         ]);
         return $id;
+    }
+
+    /** {latitude, longitude} from the address chosen in Google's suggestions, or null when none was chosen. */
+    public static function location(array $in)
+    {
+        $lat = $in['latitude'] ?? null;
+        $lng = $in['longitude'] ?? null;
+        if (!is_numeric($lat) || !is_numeric($lng) || abs((float)$lat) > 90 || abs((float)$lng) > 180) {
+            return null;
+        }
+        return ['latitude' => (float)$lat, 'longitude' => (float)$lng];
     }
 
     /* ------------------------------------------------------------ documents */
