@@ -37,6 +37,9 @@
                             @endif
                             @if (($r['kind'] ?? '') === 'estimate')
                                 <li class="d-flex"><label>{{ trans('lang.re_estimate_of') }}</label><span>{{ trim(($est['address'] ?? '') . ' ' . ($est['city'] ?? '')) }} @if (!empty($est['area'])) · {{ $est['area'] }} m²@endif @if (!empty($est['bedrooms'])) · {{ $est['bedrooms'] }} {{ trans('lang.re_f_bedrooms') }}@endif</span></li>
+                                {{-- estimate photos (user, 9 Dec): uploaded by the client on the website --}}
+                                @php $estPhotos = array_values(array_filter((array)($est['photos'] ?? []), function ($u) { return is_string($u) && strpos($u, 'https://firebasestorage.googleapis.com/') === 0; })); @endphp
+                                @if ($estPhotos)<li class="d-flex"><label>{{ trans('lang.re_f_photos') }}</label><span class="d-flex flex-wrap" id="re_est_photos" style="gap:8px">@foreach ($estPhotos as $u)<a href="{{ $u }}" target="_blank" rel="noopener"><img src="{{ $u }}" alt="" style="width:110px;height:82px;object-fit:cover;border-radius:6px"></a>@endforeach</span></li>@endif
                                 <li class="d-flex"><label>{{ trans('lang.re_payment') }}</label><span>{{ RA::amount($r['price'] ?? null, $cur) }} <span class="badge {{ RA::badge($r['paymentStatus'] ?? 'unpaid') }}">{{ trans('lang.re_pay_' . ($r['paymentStatus'] ?? 'unpaid')) }}</span></span></li>
                                 @if (is_numeric($r['agencyEarning'] ?? null))<li class="d-flex"><label>{{ trans('lang.re_your_share') }}</label><span id="re_your_share">{{ RA::amount($r['agencyEarning'], $cur) }}</span></li>@endif
                                 @if (($r['answerBy'] ?? null) instanceof DateTimeInterface && ($r['paymentStatus'] ?? '') === 'paid')<li class="d-flex"><label>{{ trans('lang.re_answer_by') }}</label><span id="re_answer_by">{{ RA::display($r['answerBy']) }}</span></li>@endif
