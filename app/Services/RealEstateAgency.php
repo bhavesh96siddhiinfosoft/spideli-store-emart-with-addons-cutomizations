@@ -543,6 +543,121 @@ class RealEstateAgency
         return $r && ($r['agencyId'] ?? '') === $agencyId ? $r + ['id' => $id] : null;
     }
 
+    /* ------------------------------------------------------------ agents (part 3, user 9 Dec) */
+    /*
+     * An agent = users/{uid} role "agency_agent" + agencyId, created by the agency's owner on the Agents page. The sign-in
+     * is created on the server (Identity Toolkit with the service account, as the admin's AuthAccounts::create), so the
+     * owner's own browser session is not touched. Switching an agent off = users.active false + the sign-in disabled.
+     */
+
+    protected static function authToken()
+    {
+        return Cache::remember('real_estate_auth_token', 3000, function () {
+            $client = new \Google_Client();
+            $client->setAuthConfig(storage_path('app/firebase/credentials.json'));
+            $client->addScope('https://www.googleapis.com/auth/cloud-platform');
+            $t = $client->fetchAccessTokenWithAssertion()['access_token'] ?? '';
+            if ($t === '') {
+                throw new \RuntimeException('no service account token');
+            }
+            return $t;
+        });
+    }
+
+    protected static function auth($method, array $body)
+    {
+        return Http::withToken(self::authToken())->acceptJson()->timeout(15)
+            ->post('https://identitytoolkit.googleapis.com/v1/projects/' . self::projectId() . '/' . $method, $body);
+    }
+
+    /** A new e-mail / password sign-in: its uid, or 'exists' when the e-mail is already used. Throws otherwise. */
+    public static function createLogin($email, $password, $displayName = '')
+    {
+        $r = self::auth('accounts', array_filter(['email' => (string)$email, 'password' => (string)$password, 'displayName' => (string)$displayName], 'strlen'));
+        if ($r->successful() && is_string($r->json('localId')) && preg_match(self::ID, $r->json('localId'))) {
+            return $r->json('localId');
+        }
+        if (strpos((string)$r->json('error.message'), 'EMAIL_EXISTS') !== false) {
+            return 'exists';
+        }
+        throw new \RuntimeException('Firebase Authentication refused accounts (' . $r->status() . ')');
+    }
+
+    /** Turns a sign-in off / on. True, or 'missing' when there is none; throws when Firebase refuses. */
+    public static function setLoginDisabled($uid, $disabled)
+    {
+        $r = self::auth('accounts:update', ['localId' => (string)$uid, 'disableUser' => (bool)$disabled]);
+        if ($r->successful()) {
+            return true;
+        }
+        if (strpos((string)$r->json('error.message'), 'USER_NOT_FOUND') !== false) {
+            return 'missing';
+        }
+        throw new \RuntimeException('Firebase Authentication refused accounts:update (' . $r->status() . ')');
+    }
+
+    public static function deleteLogin($uid)
+    {
+        $r = self::auth('accounts:delete', ['localId' => (string)$uid]);
+        return $r->successful();
+    }
+
+    /** The agency's agents (not its owner), the latest first: [uid => user]. */
+    public static function agents($agencyId)
+    {
+        $rows = self::query('users', ['agencyId' => (string)$agencyId, 'role' => 'agency_agent'], 500);
+        uasort($rows, function ($a, $b) { return self::ts($b['createdAt'] ?? null) <=> self::ts($a['createdAt'] ?? null); });
+        return $rows;
+    }
+
+    /**
+     * Adds an agent: the sign-in first (the e-mail must be free), then users/{uid} (create only); if that write fails the
+     * sign-in is removed again. Returns the uid, or 'exists'.
+     */
+    public static function addAgent(array $agency, $ownerUid, array $in)
+    {
+        $email = strtolower(trim((string)$in['email']));
+        $first = trim((string)$in['firstName']);
+        $last = trim((string)($in['lastName'] ?? ''));
+        $uid = self::createLogin($email, (string)$in['password'], trim($first . ' ' . $last));
+        if ($uid === 'exists') {
+            return 'exists';
+        }
+        try {
+            self::commit([['path' => 'users/' . $uid, 'mode' => 'create', 'fields' => [
+                'id' => $uid, 'firstName' => $first, 'lastName' => $last, 'email' => $email,
+                'countryCode' => '+' . ltrim((string)$in['countryCode'], '+'), 'phoneNumber' => preg_replace('/\s+/', '', (string)$in['phoneNumber']),
+                'role' => 'agency_agent', 'agencyId' => (string)$agency['id'], 'regionId' => (string)($agency['regionId'] ?? ''),
+                'active' => true, 'provider' => 'email', 'appIdentifier' => 'web', 'profilePictureURL' => '',
+                'createdBy' => 'agency:' . $ownerUid, 'createdAt' => true,
+            ]]]);
+        } catch (\Throwable $e) {
+            try {
+                self::deleteLogin($uid);   // no sign-in without its agent
+            } catch (\Throwable $e2) {
+                report($e2);
+            }
+            throw $e;
+        }
+        return $uid;
+    }
+
+    /** Switches an agent of this agency off / on: the sign-in first, then users.active (the sign-in put back if that fails). */
+    public static function setAgentActive(array $agency, $uid, $on)
+    {
+        self::setLoginDisabled($uid, !$on);
+        try {
+            self::commit([['path' => 'users/' . $uid, 'mode' => 'update', 'fields' => ['active' => (bool)$on, 'updatedAt' => true]]]);
+        } catch (\Throwable $e) {
+            try {
+                self::setLoginDisabled($uid, (bool)$on);
+            } catch (\Throwable $e2) {
+                report($e2);
+            }
+            throw $e;
+        }
+    }
+
     /* ------------------------------------------------------------ property owners (user, 9 Dec) */
     /*
      * A property owner is an owner of the EXISTING Owners module (decided 8 Dec): users/{uid} role "driver", isOwner

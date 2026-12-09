@@ -36,7 +36,9 @@ class RealEstateAgencyAccess
             // the agency (or the account) was switched off by the admin: signed out
             Auth::logout();
             $request->session()->invalidate();
-            return redirect()->route('login')->with('re_login_error', trans('lang.re_agency_off'));
+            // an agent switched off by the agency's owner (part 3) gets its own message
+            $agentOff = ($user['role'] ?? '') === 'agency_agent' && ($user['active'] ?? true) === false;
+            return redirect()->route('login')->with('re_login_error', trans($agentOff ? 'lang.re_agent_account_off' : 'lang.re_agency_off'));
         }
         [$reUser, $reAgency] = $found;
         if ($only === 'owner' && !RealEstateAgency::isOwner($reUser)) {

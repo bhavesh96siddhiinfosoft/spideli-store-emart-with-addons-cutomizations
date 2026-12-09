@@ -1624,6 +1624,24 @@ return [
     're_err_answer_status' => 'This request cannot be moved to that status.',
     're_err_visit_at' => 'Please give the date and time of the visit.',
     're_err_estimate' => 'Please give the estimate (from / to, the second not lower).',
+    // Real Estate in the Store panel, part 3: agents (user, 9 Dec)
+    're_agents' => 'Agents',
+    're_agents_help' => 'The people who work for your agency. They sign in with "Real estate agency" and handle its properties and requests; your agency details, documents and agents stay yours.',
+    're_add_agent' => 'Add an agent',
+    're_name' => 'Name',
+    're_no_agents' => 'No agent yet.',
+    're_agent_active' => 'Active',
+    're_agent_off_label' => 'Switched off',
+    're_switch_off' => 'Switch off',
+    're_switch_on' => 'Switch on',
+    're_agent_off_confirm' => 'Switch this agent off? They will not be able to sign in any more.',
+    're_agent_on_confirm' => 'Switch this agent on again?',
+    're_agent_off' => ':name is switched off: they cannot sign in any more.',
+    're_agent_on' => ':name is switched on again.',
+    're_agent_added' => 'Agent added. Give them their e-mail (:email) and password: they sign in with "Real estate agency".',
+    're_agent_email_help' => 'The e-mail the agent signs in with (not used by another Spideli account).',
+    're_agent_password_help' => '8 characters or more. Give it to the agent; they can change it with "Forgot password".',
+    're_agent_account_off' => 'Your agent account is switched off. Please contact your agency.',
 ];
 ?>
 

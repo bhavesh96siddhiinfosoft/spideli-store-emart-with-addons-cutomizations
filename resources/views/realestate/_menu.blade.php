@@ -14,6 +14,8 @@
                     <i class="mdi mdi-domain"></i><span class="hide-menu">{{ trans('lang.re_agency_profile') }}</span></a></li>
             <li class="{{ request()->routeIs('re.documents') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.documents') }}" aria-expanded="false">
                     <i class="mdi mdi-file-document"></i><span class="hide-menu">{{ trans('lang.re_documents') }}</span></a></li>
+            <li class="{{ request()->routeIs('re.agents*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.agents') }}" aria-expanded="false">
+                    <i class="mdi mdi-account-multiple"></i><span class="hide-menu">{{ trans('lang.re_agents') }}</span></a></li>
         @endif
     </ul>
     <p class="web_version"></p>
