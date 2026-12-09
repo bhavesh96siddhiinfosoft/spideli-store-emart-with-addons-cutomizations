@@ -22,7 +22,7 @@
                        
                        <div class="title-head d-flex align-items-center mb-4 border-bottom pb-4"> 
                         <h3 class="mb-0">{{trans('lang.withdrawal_method')}}</h3>
-                        <a href="{!! route('withdraw-method.create') !!}" class="ml-auto btn-primary btn">{{trans('lang.add_withdrawal_method')}}</a>
+                        <a href="{!! route($wmCreate ?? 'withdraw-method.create') !!}" class="ml-auto btn-primary btn">{{trans('lang.add_withdrawal_method')}}</a>
                         </div>
                         <div class="list-data" id="list-data">
                         </div>
@@ -126,7 +126,8 @@
                 return;
             }
         }
-        if(authRole == 'vendor'){
+        // a store owner, or a Real Estate agency's owner (its own account, user 9 Dec)
+        if(authRole == 'vendor' || authRole == 'agency'){
             ref = database.collection('withdraw_method').where('userId', '==', vendorUserId);
         }else{
             try {
@@ -215,28 +216,28 @@
                 database.collection('withdraw_method').doc(docId).update({
                     'stripe': firebase.firestore.FieldValue.delete(),
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
             }
             if (name == 'FlutterWave') {
                 database.collection('withdraw_method').doc(docId).update({
                     'flutterwave': firebase.firestore.FieldValue.delete(),
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
             }
             if (name == 'RazorPay') {
                 database.collection('withdraw_method').doc(docId).update({
                     'razorpay': firebase.firestore.FieldValue.delete(),
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
             }
             if (name == 'PayPal') {
                 database.collection('withdraw_method').doc(docId).update({
                     'paypal': firebase.firestore.FieldValue.delete(),
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
             }
         }
@@ -322,7 +323,7 @@
                 database.collection('withdraw_method').doc(id).update({
                     'stripe': stripeObject,
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
             }
         } else if (methodName == 'RazorPay') {
@@ -338,7 +339,7 @@
                 database.collection('withdraw_method').doc(id).update({
                     'razorpay': razorpayObject,
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
             }
         } else if (methodName == 'PayPal') {
@@ -353,7 +354,7 @@
                 database.collection('withdraw_method').doc(id).update({
                     'paypal': paypalObject,
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
             }
         } else if (methodName == 'FlutterWave') {
@@ -380,7 +381,7 @@
                 database.collection('withdraw_method').doc(id).update({
                     'flutterwave': flutterwaveObj,
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
             }
         }

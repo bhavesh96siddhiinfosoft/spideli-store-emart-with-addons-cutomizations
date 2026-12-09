@@ -53,6 +53,10 @@ Route::middleware(['auth', 're.agency:owner'])->prefix('real-estate')->name('re.
     Route::post('/agents', [App\Http\Controllers\RealEstateAgentController::class, 'store'])->middleware('throttle:20,1')->name('agents.store');
     Route::post('/agents/{id}/active', [App\Http\Controllers\RealEstateAgentController::class, 'active'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('agents.active');
     Route::get('/wallet', [App\Http\Controllers\RealEstateAgencyController::class, 'wallet'])->name('wallet');   // the paid estimate (user, 9 Dec)
+    // withdrawals (user, 9 Dec): ask on the Wallet page; the stores' Withdraw methods pages for the agency's owner
+    Route::post('/wallet/withdraw', [App\Http\Controllers\RealEstateAgencyController::class, 'withdraw'])->middleware('throttle:10,1')->name('wallet.withdraw');
+    Route::get('/withdraw-method', [App\Http\Controllers\WithdrawMethodController::class, 'agencyIndex'])->name('withdraw-method');
+    Route::get('/withdraw-method/add', [App\Http\Controllers\WithdrawMethodController::class, 'agencyCreate'])->name('withdraw-method.create');
 });
 // Real Estate property owners (user, 9 Dec): owners of the Owners module with the Real Estate service sign up and sign
 // in here like the agencies; the admin approves them in Owners > Approval Pending Owners (middleware re.owner).

@@ -286,6 +286,7 @@ class RealEstateAgency
             'reviewProperties' => array_key_exists('reviewProperties', $s) ? $s['reviewProperties'] !== false : true,
             'maxPhotos' => max(1, min(50, (int)($s['maxPhotos'] ?? 15))),
             'estimateAnswerDays' => max(1, min(60, (int)($s['estimateAnswerDays'] ?? 7))),
+            'minWithdrawal' => is_numeric($s['minWithdrawal'] ?? null) && (float)$s['minWithdrawal'] > 0 ? (float)$s['minWithdrawal'] : null,   // agency withdrawals (admin setting)
             'agencyDocuments' => $docs,
             'ownershipProofs' => is_array($s['ownershipProofs'] ?? null)
                 ? array_values(array_filter(array_map('strval', $s['ownershipProofs']), 'strlen')) : ['Land title', 'Sale deed', 'Other proof of ownership'],
@@ -701,6 +702,121 @@ class RealEstateAgency
             }
             throw $e;
         }
+    }
+
+    /* ------------------------------------------------------------ withdrawals (user, 9 Dec) */
+    /*
+     * The agency's owner withdraws money from its Spideli wallet: by bank transfer (the bank details of My agency,
+     * users.userBankDetails as for stores and owners) or to an account of the stores' Withdraw methods page
+     * (withdraw_method, userId = the owner; switched on in settings/{x}Settings.isWithdrawEnabled). The amount leaves the
+     * wallet at once; the admin pays it by hand and accepts, or rejects it (back to the wallet), in Real Estate > Withdrawals.
+     */
+    const WITHDRAW_SETTINGS = ['stripe' => 'stripeSettings', 'razorpay' => 'razorpaySettings', 'paypal' => 'paypalSettings', 'flutterwave' => 'flutterWave'];
+    const WITHDRAW_LABELS = ['bank' => 'Bank transfer', 'stripe' => 'Stripe', 'razorpay' => 'RazorPay', 'paypal' => 'PayPal', 'flutterwave' => 'Flutterwave'];
+
+    /** The bank details of an account (users.userBankDetails), trimmed; complete = holder, bank and account number given. */
+    public static function bankDetails(array $u = null)
+    {
+        $b = is_array($u['userBankDetails'] ?? null) ? $u['userBankDetails'] : [];
+        $out = [];
+        foreach (['holderName', 'bankName', 'branchName', 'accountNumber', 'otherDetails'] as $k) {
+            $out[$k] = trim((string)($b[$k] ?? ''));
+        }
+        return $out;
+    }
+
+    public static function bankComplete(array $b)
+    {
+        return $b['holderName'] !== '' && $b['bankName'] !== '' && $b['accountNumber'] !== '';
+    }
+
+    /** The ways this owner can be paid now: [method => ['label', 'details' (the account, copied into the request)]]. */
+    public static function withdrawMethods($uid, array $user = null)
+    {
+        $out = [];
+        $bank = self::bankDetails($user ?? self::get('users/' . $uid));
+        if (self::bankComplete($bank)) {
+            $out['bank'] = ['label' => self::WITHDRAW_LABELS['bank'], 'details' => $bank];
+        }
+        $wm = self::query('withdraw_method', ['userId' => (string)$uid], 5);
+        $wm = $wm ? reset($wm) : [];
+        foreach (self::WITHDRAW_SETTINGS as $m => $doc) {
+            $acc = is_array($wm[$m] ?? null) ? $wm[$m] : null;
+            if (!$acc || ($acc['enable'] ?? false) !== true) {
+                continue;
+            }
+            $s = self::get('settings/' . $doc) ?: [];
+            if (($s['isWithdrawEnabled'] ?? false) !== true) {
+                continue;
+            }
+            $details = array_filter(['accountId' => (string)($acc['accountId'] ?? ''), 'email' => (string)($acc['email'] ?? ''),
+                'accountNumber' => (string)($acc['accountNumber'] ?? ''), 'bankCode' => (string)($acc['bankCode'] ?? '')], 'strlen');
+            if ($details) {
+                $out[$m] = ['label' => self::WITHDRAW_LABELS[$m], 'details' => $details];
+            }
+        }
+        return $out;
+    }
+
+    /** The agency's withdrawal requests, the latest first. */
+    public static function withdrawals($agencyId)
+    {
+        $rows = self::query('re_withdrawals', ['agencyId' => (string)$agencyId], 500);
+        uasort($rows, function ($a, $b) { return self::ts($b['createdAt'] ?? null) <=> self::ts($a['createdAt'] ?? null); });
+        return $rows;
+    }
+
+    /**
+     * Asks for a withdrawal, in ONE transaction that reads the owner's balance: users.wallet_amount - amount, the line
+     * wallet/{id}_w (pending) and re_withdrawals/{id} (pending). Returns the id, or a RuntimeException whose message is shown.
+     */
+    public static function requestWithdrawal(array $agency, $ownerUid, $amount, $method, $note)
+    {
+        $currency = self::currencyOf((string)($agency['regionId'] ?? ''));
+        $d = in_array($currency, self::ZERO_DECIMAL, true) ? 0 : 2;
+        if (!is_numeric($amount) || (float)$amount <= 0) {
+            throw new \RuntimeException(trans('lang.re_wd_err_amount'));
+        }
+        $amount = round((float)$amount, $d);
+        $min = self::settings((string)($agency['regionId'] ?? ''))['minWithdrawal'];
+        if ($min !== null && $amount < $min) {
+            throw new \RuntimeException(trans('lang.re_wd_err_min', ['amount' => self::amount($min, $currency)]));
+        }
+        $methods = self::withdrawMethods($ownerUid);
+        if (!isset($methods[$method])) {
+            throw new \RuntimeException(trans('lang.re_wd_err_method'));
+        }
+        $id = 'rew_' . (int)round(microtime(true) * 1000) . '_' . strtolower(substr(preg_replace('/[^a-z0-9]/i', '', self::newId() . self::newId()), 0, 10));
+        $note = mb_substr(trim((string)$note), 0, 500);
+        $res = self::transact(function ($read) use ($ownerUid, $amount, $d, $id, $method, $methods, $note, $agency, $currency) {
+            $u = $read(['users/' . $ownerUid])['users/' . $ownerUid];
+            if (!$u || ($u['role'] ?? '') !== 'agency') {
+                return ['writes' => [], 'result' => 'noowner'];
+            }
+            $balance = is_numeric($u['wallet_amount'] ?? null) ? (float)$u['wallet_amount'] : 0.0;
+            if ($balance + 0.0001 < $amount) {
+                return ['writes' => [], 'result' => 'low'];
+            }
+            return ['result' => $id, 'writes' => [
+                ['path' => 'users/' . $ownerUid, 'mode' => 'update', 'fields' => ['wallet_amount' => self::num(round($balance - $amount, $d))]],
+                ['path' => 'wallet/' . $id . '_w', 'mode' => 'create', 'fields' => [
+                    'id' => $id . '_w', 'user_id' => (string)$ownerUid, 'amount' => self::num($amount), 'isTopUp' => false,
+                    'note' => 'Withdrawal request', 'payment_method' => $methods[$method]['label'], 'payment_status' => 'Pending',
+                    'transactionUser' => 'agency', 'serviceType' => self::FLAG, 'order_id' => $id, 'date' => true]],
+                ['path' => 're_withdrawals/' . $id, 'mode' => 'create', 'fields' => [
+                    'id' => $id, 'agencyId' => (string)$agency['id'], 'userId' => (string)$ownerUid, 'amount' => self::num($amount), 'currency' => $currency,
+                    'method' => $method, 'details' => $methods[$method]['details'], 'note' => $note, 'status' => 'pending',
+                    'adminNote' => '', 'paymentReference' => '', 'regionId' => (string)($agency['regionId'] ?? ''), 'sectionId' => (string)($agency['sectionId'] ?? ''),
+                    'createdAt' => true, 'updatedAt' => true]],
+            ]];
+        });
+        if ($res === 'low') {
+            throw new \RuntimeException(trans('lang.re_wd_err_balance'));
+        }
+        if ($res === 'noowner' || !is_string($res) || strpos($res, 'rew_') !== 0) {
+            throw new \RuntimeException(trans('lang.re_save_failed'));
+        }
+        return $res;
     }
 
     /* ------------------------------------------------------------ property owners (user, 9 Dec) */

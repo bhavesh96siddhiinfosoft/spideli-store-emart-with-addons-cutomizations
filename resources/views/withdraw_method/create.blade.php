@@ -9,7 +9,7 @@
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{route('dashboard')}}">{{trans('lang.dashboard')}}</a></li>
                 <li class="breadcrumb-item"><a
-                        href="{!! route('withdraw-method') !!}">{{trans('lang.withdrawal_method')}}</a></li>
+                        href="{!! route($wmIndex ?? 'withdraw-method') !!}">{{trans('lang.withdrawal_method')}}</a></li>
                 <li class="breadcrumb-item active">{{trans('lang.add_withdrawal_method')}}</li>
             </ol>
         </div>
@@ -30,7 +30,7 @@
         </div>
     </div>
     <div class="form-group col-12 text-center btm-btn">
-        <a href="{!! route('withdraw-method') !!}" class="btn btn-default"><i class="fa fa-undo"></i>{{ trans('lang.cancel')}}</a>
+        <a href="{!! route($wmIndex ?? 'withdraw-method') !!}" class="btn btn-default"><i class="fa fa-undo"></i>{{ trans('lang.cancel')}}</a>
     </div>
 </div>
 <div class="modal fade" id="addMethodModal" tabindex="-1" role="dialog" aria-hidden="true">
@@ -76,7 +76,8 @@
     var stripeSettings = database.collection('settings').doc('stripeSettings');
     document.addEventListener("DOMContentLoaded", async function() {
         jQuery("#data-table_processing").show();
-        if(authRole === 'vendor'){
+        // a store owner, or a Real Estate agency's owner (its own account, user 9 Dec)
+        if(authRole === 'vendor' || authRole === 'agency'){
             correctVendorUserId = vendorUserId;
         }else{
             try {
@@ -270,7 +271,7 @@
                 (database.collection('withdraw_method').doc(id).update({
                     'stripe': stripeObject,
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
                 )
                 :
@@ -279,7 +280,7 @@
                     'id': id,
                     'userId': correctVendorUserId
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
                 )
             }
@@ -296,7 +297,7 @@
                 (database.collection('withdraw_method').doc(id).update({
                     'razorpay': razorpayObject,
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
                 )
                 :
@@ -305,7 +306,7 @@
                     'id': id,
                     'userId': vendorUserId
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
                 )
             }
@@ -322,7 +323,7 @@
                 (database.collection('withdraw_method').doc(id).update({
                     'paypal': paypalObject,
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
                 )
                 :
@@ -331,7 +332,7 @@
                     'id': id,
                     'userId': vendorUserId
                 }).then(function (result) {
-                    window.location.href = '{{ route("withdraw-method")}}';
+                    window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                 })
                 )
             }
@@ -361,7 +362,7 @@
                     (database.collection('withdraw_method').doc(id).update({
                         'flutterwave': flutterwaveObj,
                     }).then(function (result) {
-                        window.location.href = '{{ route("withdraw-method")}}';
+                        window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                     })
                     )
                     :
@@ -370,7 +371,7 @@
                         'id': id,
                         'userId': vendorUserId
                     }).then(function (result) {
-                        window.location.href = '{{ route("withdraw-method")}}';
+                        window.location.href = '{{ route($wmIndex ?? 'withdraw-method')}}';
                     })
                 )
             }

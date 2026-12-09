@@ -123,7 +123,8 @@ class RealEstateAgencyController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
-        return view('realestate.profile', compact('currency', 'sectionName', 'regionChoices', 'regionCountries', 'regionPhones'));
+        $bank = RealEstateAgency::bankDetails(RealEstateAgency::get('users/' . $request->attributes->get('reUser')['id']) ?: []);   // withdrawals (user, 9 Dec)
+        return view('realestate.profile', compact('currency', 'sectionName', 'regionChoices', 'regionCountries', 'regionPhones', 'bank'));
     }
 
     public function saveProfile(Request $request)
@@ -146,6 +147,11 @@ class RealEstateAgencyController extends Controller
             'longitude' => 'nullable|numeric|between:-180,180',
             'estimatePrice' => 'nullable|numeric|min:0|max:1000000000',
             'regionId' => ['required', 'string', 'regex:' . RealEstateAgency::ID],
+            'bank.holderName' => 'nullable|string|max:120',
+            'bank.bankName' => 'nullable|string|max:120',
+            'bank.branchName' => 'nullable|string|max:120',
+            'bank.accountNumber' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9 \-]{1,40}$/'],
+            'bank.otherDetails' => 'nullable|string|max:300',
         ]);
         $note = null;
         try {
@@ -175,10 +181,13 @@ class RealEstateAgencyController extends Controller
                 'regionId' => $data['regionId'],
                 'updatedAt' => true,
             ]]];
+            // the owner's account: the agency's region (written at sign-up) and the bank details for withdrawals (user, 9 Dec),
+            // in users.userBankDetails as for stores and owners
+            $ownerFields = ['userBankDetails' => RealEstateAgency::bankDetails(['userBankDetails' => (array)($data['bank'] ?? [])])];
             if ($data['regionId'] !== (string)($agency['regionId'] ?? '')) {
-                // the owner's account follows the agency's region (users/{uid}.regionId, written at sign-up)
-                $writes[] = ['path' => 'users/' . $request->attributes->get('reUser')['id'], 'mode' => 'update', 'fields' => ['regionId' => $data['regionId']]];
+                $ownerFields['regionId'] = $data['regionId'];
             }
+            $writes[] = ['path' => 'users/' . $request->attributes->get('reUser')['id'], 'mode' => 'update', 'fields' => $ownerFields];
             RealEstateAgency::commit($writes);
         } catch (\Throwable $e) {
             report($e);
@@ -241,10 +250,33 @@ class RealEstateAgencyController extends Controller
             $lines = RealEstateAgency::query('wallet', ['user_id' => (string)$user['id']], 500);
             uasort($lines, function ($a, $b) { return RealEstateAgency::ts($b['date'] ?? null) <=> RealEstateAgency::ts($a['date'] ?? null); });
             $currency = RealEstateAgency::currencyOf((string)($agency['regionId'] ?? ''));
+            // withdrawals (user, 9 Dec): the ways to be paid, the region's minimum, the requests
+            $methods = RealEstateAgency::withdrawMethods($user['id'], $u);
+            $minimum = RealEstateAgency::settings((string)($agency['regionId'] ?? ''))['minWithdrawal'];
+            $withdrawals = RealEstateAgency::withdrawals($agency['id']);
         } catch (\Throwable $e) {
             report($e);
             $error = trans('lang.re_read_error');
         }
-        return view('realestate.wallet', compact('balance', 'lines', 'currency', 'error'));
+        $methods = $methods ?? [];
+        $minimum = $minimum ?? null;
+        $withdrawals = $withdrawals ?? [];
+        return view('realestate.wallet', compact('balance', 'lines', 'currency', 'error', 'methods', 'minimum', 'withdrawals'));
+    }
+
+    /** The agency's owner asks to withdraw money from the wallet (the amount leaves it now; the admin pays or rejects). */
+    public function withdraw(Request $request)
+    {
+        $agency = $request->attributes->get('reAgency');
+        $user = $request->attributes->get('reUser');
+        try {
+            RealEstateAgency::requestWithdrawal($agency, $user['id'], $request->input('amount'), (string)$request->input('method'), (string)$request->input('note'));
+        } catch (\RuntimeException $e) {
+            return redirect()->route('re.wallet')->withInput()->with('re_error', $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect()->route('re.wallet')->withInput()->with('re_error', trans('lang.re_save_failed'));
+        }
+        return redirect()->route('re.wallet')->with('re_ok', trans('lang.re_wd_sent'));
     }
 }

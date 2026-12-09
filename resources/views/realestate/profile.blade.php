@@ -64,6 +64,21 @@
                                 <div class="col-7"><input type="number" class="form-control" id="rp_estimate" name="estimatePrice" min="0" step="{{ in_array($currency, App\Services\RealEstateAgency::ZERO_DECIMAL, true) ? '1' : '0.01' }}" value="{{ old('estimatePrice', $reAgency['estimatePrice'] ?? '') }}">
                                     <div class="form-text text-muted">{{ trans('lang.re_estimate_price_help') }}</div></div></div>
                         </fieldset>
+                        {{-- withdrawals (user, 9 Dec): the bank account the admin pays, as a store's bank details --}}
+                        <fieldset id="rp_bank">
+                            <legend>{{ trans('lang.re_wd_bank_details') }}</legend>
+                            <p class="text-muted small">{{ trans('lang.re_wd_bank_help') }} <a href="{{ route('re.withdraw-method') }}">{{ trans('lang.re_wd_other_methods') }}</a></p>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_bank_holderName">{{ trans('lang.re_wd_holder') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_bank_holderName" name="bank[holderName]" maxlength="120" value="{{ old('bank.holderName', $bank['holderName'] ?? '') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_bank_bankName">{{ trans('lang.re_wd_bank') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_bank_bankName" name="bank[bankName]" maxlength="120" value="{{ old('bank.bankName', $bank['bankName'] ?? '') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_bank_branchName">{{ trans('lang.re_wd_branch') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_bank_branchName" name="bank[branchName]" maxlength="120" value="{{ old('bank.branchName', $bank['branchName'] ?? '') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_bank_accountNumber">{{ trans('lang.re_wd_account') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_bank_accountNumber" name="bank[accountNumber]" maxlength="40" value="{{ old('bank.accountNumber', $bank['accountNumber'] ?? '') }}"></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_bank_otherDetails">{{ trans('lang.re_wd_other') }}</label>
+                                <div class="col-7"><input type="text" class="form-control" id="rp_bank_otherDetails" name="bank[otherDetails]" maxlength="300" value="{{ old('bank.otherDetails', $bank['otherDetails'] ?? '') }}"></div></div>
+                        </fieldset>
                     </div></div>
                     <div class="form-group col-12 text-center btm-btn">
                         <button type="submit" class="btn btn-primary save-form-btn"><i class="fa fa-save"></i> {{ trans('lang.save') }}</button>

@@ -32,5 +32,19 @@ class WithdrawMethodController extends Controller
 
     }
 
+    /**
+     * The same pages for a Real Estate agency's owner (user, 9 Dec: agencies use the stores' withdraw methods), reached
+     * through the agency's own routes (re.agency:owner, outside the stores' subscription check).
+     */
+    public function agencyIndex()
+    {
+        return $this->index()->with(['wmIndex' => 're.withdraw-method', 'wmCreate' => 're.withdraw-method.create']);
+    }
+
+    public function agencyCreate()
+    {
+        return $this->create()->with(['wmIndex' => 're.withdraw-method', 'wmCreate' => 're.withdraw-method.create']);
+    }
+
 
 }
