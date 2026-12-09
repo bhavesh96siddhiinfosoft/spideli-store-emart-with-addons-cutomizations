@@ -1,6 +1,6 @@
 @extends('layouts.app')
 {{-- Real Estate agency: its details (as the admin's agency form), its logo and the price of an estimate (client, 8 Dec:
-     estimates are paid; user: each agency sets its own price). The section and the region are the admin's. --}}
+     estimates are paid; user: each agency sets its own price). The section is the admin's; the region can be changed here (user, 9 Dec). --}}
 @section('content')
 @php
     $v = function ($k, $d = '') use ($reAgency) { return old($k, $reAgency[$k] ?? $d); };
@@ -36,14 +36,19 @@
                                 </div></div>
                             <div class="form-group row width-50"><label class="col-3 control-label">{{ trans('lang.re_section') }}</label>
                                 <div class="col-7"><input type="text" class="form-control" value="{{ $sectionName }}" disabled></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_region">{{ trans('lang.region') }}</label>
+                                <div class="col-7"><select class="form-control" id="rp_region" name="regionId" required>
+                                    @foreach ($regionChoices as $rid => $rname)<option value="{{ $rid }}" {{ (string)old('regionId', $reAgency['regionId'] ?? '') === (string)$rid ? 'selected' : '' }}>{{ $rname }}</option>@endforeach
+                                </select>
+                                    <div class="form-text text-muted">{{ trans('lang.re_region_change_help') }}</div></div></div>
                         </fieldset>
                         <fieldset>
                             <legend>{{ trans('lang.re_contact') }}</legend>
                             <div class="form-group row width-50"><label class="col-3 control-label" for="rp_email">{{ trans('lang.email') }}</label>
                                 <div class="col-7"><input type="email" class="form-control" id="rp_email" name="email" maxlength="160" required value="{{ $v('email') }}"></div></div>
                             <div class="form-group row width-50"><label class="col-3 control-label" for="rp_phone">{{ trans('lang.phone') }}</label>
-                                <div class="col-7 d-flex"><input type="text" class="form-control mr-2" style="max-width:90px" name="countryCode" maxlength="6" required value="{{ old('countryCode', $phone['countryCode'] ?? '') }}">
-                                    <input type="text" class="form-control" id="rp_phone" name="phoneNumber" maxlength="20" required value="{{ old('phoneNumber', $phone['phoneNumber'] ?? '') }}"></div></div>
+                                <div class="col-7"><div style="display:flex;gap:8px"><input type="text" class="form-control" style="flex:0 0 80px;width:80px" name="countryCode" maxlength="6" required value="{{ old('countryCode', $phone['countryCode'] ?? '') }}" aria-label="{{ trans('lang.reo_country_code') }}">
+                                    <input type="text" class="form-control" style="flex:1 1 auto;min-width:0" id="rp_phone" name="phoneNumber" maxlength="20" required value="{{ old('phoneNumber', $phone['phoneNumber'] ?? '') }}"></div></div></div>
                             <div class="form-group row width-50"><label class="col-3 control-label" for="rp_address">{{ trans('lang.address') }}</label>
                                 <div class="col-7"><input type="text" class="form-control" id="rp_address" name="address" maxlength="300" required autocomplete="off" value="{{ $v('address') }}" placeholder="{{ trans('lang.re_address_placeholder') }}">
                                     <input type="hidden" name="latitude" id="rp_lat" value="{{ old('latitude', $loc['latitude'] ?? '') }}"><input type="hidden" name="longitude" id="rp_lng" value="{{ old('longitude', $loc['longitude'] ?? '') }}">
@@ -72,9 +77,17 @@
 @section('scripts')
 @include('realestate._address_autocomplete')
 <script>
-    /* Google address suggestions in the agency's country (its region's countryCode) */
-    $(function () { reAddressAutocomplete({ input: '#rp_address', lat: '#rp_lat', lng: '#rp_lng', city: '#rp_city', zip: '#rp_zip',
-        country: function () { return {!! json_encode($country) !!}; } }); });
+    /* Google address suggestions in the agency's country (the chosen region's countryCode) */
+    var RP_ADDRESS = { input: '#rp_address', lat: '#rp_lat', lng: '#rp_lng', city: '#rp_city', zip: '#rp_zip',
+        country: function () { return RP_REGION_COUNTRY[$('#rp_region').val()] || ''; } };
+    $(function () { reAddressAutocomplete(RP_ADDRESS); });
+    /* The region (user, 9 Dec): choosing another one sets the phone code and the country of the address suggestions. */
+    var RP_REGION_COUNTRY = {!! json_encode($regionCountries) !!}, RP_REGION_PHONE = {!! json_encode($regionPhones) !!};
+    $('#rp_region').on('change', function () {
+        var code = RP_REGION_PHONE[$(this).val()];
+        if (code) { $('input[name=countryCode]').val('+' + code); }
+        if (RP_ADDRESS.restrict) { RP_ADDRESS.restrict(); }
+    });
     /* The logo goes to Firebase Storage first; its link is saved with the form. */
     $('#rp_logo_file').on('change', async function () {
         var f = this.files && this.files[0];

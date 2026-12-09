@@ -30,6 +30,11 @@
                                     <input type="text" class="form-control" style="flex:1 1 auto;min-width:0" id="op_phone" name="phoneNumber" maxlength="20" required value="{{ old('phoneNumber', $localPhone) }}"></div></div></div>
                             <div class="form-group row width-50"><label class="col-3 control-label">{{ trans('lang.re_section') }}</label>
                                 <div class="col-7"><input type="text" class="form-control" value="{{ $sectionName }}" disabled></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="op_region">{{ trans('lang.region') }}</label>
+                                <div class="col-7"><select class="form-control" id="op_region" name="regionId" required>
+                                    @foreach ($regionChoices as $rid => $rname)<option value="{{ $rid }}" {{ (string)old('regionId', $reOwner['regionId'] ?? '') === (string)$rid ? 'selected' : '' }}>{{ $rname }}</option>@endforeach
+                                </select>
+                                    <div class="form-text text-muted">{{ trans('lang.reo_region_help') }}</div></div></div>
                             <div class="form-group row width-100"><label class="col-3 control-label">{{ trans('lang.reo_photo') }}</label>
                                 <div class="col-7">
                                     <input type="hidden" name="profilePictureURL" id="op_photo" value="{{ $photo }}">
@@ -62,9 +67,17 @@
 @section('scripts')
 @include('realestate._address_autocomplete')
 <script>
-    /* Google address suggestions in the owner's country (their region's countryCode) */
-    $(function () { reAddressAutocomplete({ input: '#op_address', lat: '#op_lat', lng: '#op_lng', city: '#op_city', zip: '#op_zip',
-        country: function () { return {!! json_encode($country) !!}; } }); });
+    /* Google address suggestions in the owner's country (the chosen region's countryCode) */
+    var OP_ADDRESS = { input: '#op_address', lat: '#op_lat', lng: '#op_lng', city: '#op_city', zip: '#op_zip',
+        country: function () { return OP_REGION_COUNTRY[$('#op_region').val()] || ''; } };
+    $(function () { reAddressAutocomplete(OP_ADDRESS); });
+    /* The region (user, 9 Dec): choosing another one sets the phone code and the country of the address suggestions. */
+    var OP_REGION_COUNTRY = {!! json_encode($regionCountries) !!}, OP_REGION_PHONE = {!! json_encode($regionPhones) !!};
+    $('#op_region').on('change', function () {
+        var code = OP_REGION_PHONE[$(this).val()];
+        if (code) { $('input[name=countryCode]').val('+' + code); }
+        if (OP_ADDRESS.restrict) { OP_ADDRESS.restrict(); }
+    });
     /* The photo goes to Firebase Storage first; its link is saved with the form. */
     $('#op_photo_file').on('change', async function () {
         var f = this.files && this.files[0];

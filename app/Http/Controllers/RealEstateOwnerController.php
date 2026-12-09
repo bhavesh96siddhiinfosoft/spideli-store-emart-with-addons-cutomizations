@@ -110,14 +110,28 @@ class RealEstateOwnerController extends Controller
     {
         $owner = $request->attributes->get('reOwner');
         $sectionName = implode(', ', array_filter(array_map('strval', (array)($owner['sectionNames'] ?? []))));
-        $country = '';
+        $regionChoices = $regionCountries = $regionPhones = [];
         try {
-            $reg = preg_match(RealEstateAgency::ID, (string)($owner['regionId'] ?? '')) ? RealEstateAgency::get('regions/' . $owner['regionId']) : null;
-            $country = preg_match('/^[A-Za-z]{2}$/', (string)($reg['countryCode'] ?? '')) ? strtoupper($reg['countryCode']) : '';
+            // the owner changes their region here (user, 9 Dec); only the regions of their Real Estate section
+            [$regionChoices, $regionCountries, $regionPhones] = RealEstateAgency::regionChoices(self::sectionOf($owner), (string)($owner['regionId'] ?? ''));
         } catch (\Throwable $e) {
             report($e);
         }
-        return view('realestate.owner.profile', compact('sectionName', 'country') + ['localPhone' => RealEstateAgency::localPhone($owner)]);
+        return view('realestate.owner.profile', compact('sectionName', 'regionChoices', 'regionCountries', 'regionPhones') + ['localPhone' => RealEstateAgency::localPhone($owner)]);
+    }
+
+    /** The owner's Real Estate section (the first of sectionIds that is one; '' when none is). */
+    protected static function sectionOf(array $owner)
+    {
+        foreach ((array)($owner['sectionIds'] ?? []) as $sid) {
+            if (is_string($sid) && preg_match(RealEstateAgency::ID, $sid)) {
+                $s = RealEstateAgency::get('sections/' . $sid);
+                if (($s['serviceTypeFlag'] ?? '') === RealEstateAgency::FLAG) {
+                    return $sid;
+                }
+            }
+        }
+        return '';
     }
 
     public function saveProfile(Request $request)
@@ -134,7 +148,17 @@ class RealEstateOwnerController extends Controller
             'zipCode' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9 \-]{1,20}$/'],
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
+            'regionId' => ['required', 'string', 'regex:' . RealEstateAgency::ID],
         ]);
+        try {
+            [$regionChoices] = RealEstateAgency::regionChoices(self::sectionOf($owner), (string)($owner['regionId'] ?? ''));
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->withInput()->with('re_error', trans('lang.re_save_failed'));
+        }
+        if (!isset($regionChoices[$data['regionId']])) {
+            return back()->withInput()->with('re_error', trans('lang.re_signup_section_region'));
+        }
         $cc = '+' . ltrim($data['countryCode'], '+');
         $old = is_array($owner['ownerAddress'] ?? null) ? $owner['ownerAddress'] : [];
         $address = RealEstateAgency::ownerAddress($data);
@@ -145,7 +169,7 @@ class RealEstateOwnerController extends Controller
             RealEstateAgency::commit([['path' => 'users/' . $owner['id'], 'mode' => 'update', 'fields' => [
                 'firstName' => trim($data['firstName']), 'lastName' => trim((string)($data['lastName'] ?? '')),
                 'countryCode' => $cc, 'phoneNumber' => $cc . preg_replace('/\s+/', '', $data['phoneNumber']),
-                'profilePictureURL' => (string)($data['profilePictureURL'] ?? ''), 'ownerAddress' => $address,
+                'profilePictureURL' => (string)($data['profilePictureURL'] ?? ''), 'ownerAddress' => $address, 'regionId' => $data['regionId'],
             ]]]);
         } catch (\Throwable $e) {
             report($e);

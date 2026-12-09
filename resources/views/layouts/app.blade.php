@@ -615,6 +615,23 @@
                     const role = "{{ $authRole ?? '' }}";
                     const employeeStoreId = "{{ $empVendorId ?? '' }}";
 
+                    /* A Real Estate agency (or its agent) or property owner has no store: the header shows the region
+                     * chosen at sign-up, changed in My agency / My profile (user, 9 Dec). null = not one of them. */
+                    const reRegionId = @json(isset($reAgency) ? (string)($reAgency['regionId'] ?? '') : (isset($reOwner) ? (string)($reOwner['regionId'] ?? '') : null));
+                    if (reRegionId !== null) {
+                        if (!reRegionId) {
+                            return;
+                        }
+                        const reRegion = await db.collection('regions').doc(reRegionId).get();
+                        if (!reRegion.exists) {
+                            return;
+                        }
+                        $select.empty().append($('<option></option>').attr('value', reRegionId).text(reRegion.data().name || ''));
+                        $select.val(reRegionId);
+                        $('#region_dropdown_box').css('display', 'flex');
+                        return;
+                    }
+
                     let stores;
 
                     if (role === 'vendor') {

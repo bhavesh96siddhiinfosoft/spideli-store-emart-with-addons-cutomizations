@@ -393,6 +393,57 @@ class RealEstateAgency
     }
 
     /**
+     * The regions an account of a Real Estate section may choose (user, 9 Dec: agencies and owners change their region
+     * in their profile): [regions [id => name], countries [id => ISO], phones [id => phone code]]. The section's
+     * regions (all active ones when it lists none); the current region is kept in the list even if switched off since.
+     */
+    public static function regionChoices($sectionId, $currentRegionId = '')
+    {
+        [$sections, $regions, $countries] = self::signUpLists();
+        $only = $sections[$sectionId]['regionIds'] ?? [];
+        $out = [];
+        foreach ($regions as $id => $name) {
+            if (!$only || in_array($id, $only, true)) {
+                $out[$id] = $name;
+            }
+        }
+        if (is_string($currentRegionId) && $currentRegionId !== '' && !isset($out[$currentRegionId]) && preg_match(self::ID, $currentRegionId)) {
+            $r = self::get('regions/' . $currentRegionId);
+            if ($r) {
+                $out[$currentRegionId] = (string)($r['name'] ?? $currentRegionId);
+                $cc = strtoupper((string)($r['countryCode'] ?? ''));
+                if (preg_match('/^[A-Z]{2}$/', $cc)) {
+                    $countries[$currentRegionId] = $cc;
+                }
+            }
+        }
+        asort($out);
+        $countries = array_intersect_key($countries, $out);
+        return [$out, $countries, self::phoneCodes($countries)];
+    }
+
+    /** [regionId => phone code without "+"] from the regions' ISO codes (public/countriesdata.json, as the sign-up page). */
+    public static function phoneCodes(array $countries)
+    {
+        static $byIso = null;
+        if ($byIso === null) {
+            $byIso = [];
+            foreach ((array)json_decode((string)@file_get_contents(public_path('countriesdata.json')), true) as $c) {
+                if (!empty($c['code']) && !empty($c['phoneCode'])) {
+                    $byIso[strtoupper($c['code'])] = (string)$c['phoneCode'];
+                }
+            }
+        }
+        $out = [];
+        foreach ($countries as $id => $iso) {
+            if (isset($byIso[$iso])) {
+                $out[$id] = $byIso[$iso];
+            }
+        }
+        return $out;
+    }
+
+    /**
      * Creates the agency and its owner account for a Firebase sign-in just made in the browser (its ID token already
      * checked: $uid, $email). One commit, created only if users/{uid} does not exist yet. Returns the agency id.
      */

@@ -37,7 +37,9 @@
          region does not get an empty control. Populated by loadHeaderRegions()
          in layouts/app.blade.php - this file is included before that script
          block, so nothing here may call it directly. --}}
-    <div style="display: none;" class="region-list icon d-flex align-items-center text-light ml-2" id="region_dropdown_box">
+    {{-- no "d-flex" here: its display:flex !important beat display:none and showed an empty box (user, 9 Dec); the
+         script shows the box with display:flex once it is filled. --}}
+    <div style="display: none;" class="region-list icon align-items-center text-light ml-2" id="region_dropdown_box">
         <div class="region-select">
             <i class="mdi mdi-earth"></i>
         </div>

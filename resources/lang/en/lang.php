@@ -1496,6 +1496,8 @@ return [
     'reo_country_code' => 'Country code',
     'reo_send' => 'Send',
     'reo_send_images' => 'Send the image(s)',
+    're_region_change_help' => 'The region your agency works in. If its currency is different, set the estimate price again.',
+    're_region_price_reset' => 'The new region uses :currency: the estimate price was emptied, please set it again.',
 ];
 ?>
 

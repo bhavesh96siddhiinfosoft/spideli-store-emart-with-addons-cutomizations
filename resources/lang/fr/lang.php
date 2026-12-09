@@ -1434,4 +1434,6 @@ Ratio d’image : 2:1',
     'reo_country_code' => 'Indicatif',
     'reo_send' => 'Envoyer',
     'reo_send_images' => 'Envoyer l\'image ou les images',
+    're_region_change_help' => 'La région où travaille votre agence. Si sa devise est différente, saisissez à nouveau le prix de l\'estimation.',
+    're_region_price_reset' => 'La nouvelle région utilise :currency : le prix de l\'estimation a été vidé, saisissez-le à nouveau.',
 ];

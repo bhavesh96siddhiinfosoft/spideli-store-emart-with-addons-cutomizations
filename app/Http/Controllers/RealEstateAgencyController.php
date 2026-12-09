@@ -113,17 +113,17 @@ class RealEstateAgencyController extends Controller
         $agency = $request->attributes->get('reAgency');
         $currency = '';
         $sectionName = '';
-        $country = '';
+        $regionChoices = $regionCountries = $regionPhones = [];
         try {
             $currency = RealEstateAgency::currencyOf((string)($agency['regionId'] ?? ''));
-            $reg = preg_match(RealEstateAgency::ID, (string)($agency['regionId'] ?? '')) ? RealEstateAgency::get('regions/' . $agency['regionId']) : null;
-            $country = preg_match('/^[A-Za-z]{2}$/', (string)($reg['countryCode'] ?? '')) ? strtoupper($reg['countryCode']) : '';
             $sec = preg_match(RealEstateAgency::ID, (string)($agency['sectionId'] ?? '')) ? RealEstateAgency::get('sections/' . $agency['sectionId']) : null;
             $sectionName = (string)($sec['name'] ?? '');
+            // the agency changes its region here (user, 9 Dec); only the regions of its Real Estate section
+            [$regionChoices, $regionCountries, $regionPhones] = RealEstateAgency::regionChoices((string)($agency['sectionId'] ?? ''), (string)($agency['regionId'] ?? ''));
         } catch (\Throwable $e) {
             report($e);
         }
-        return view('realestate.profile', compact('currency', 'sectionName', 'country'));
+        return view('realestate.profile', compact('currency', 'sectionName', 'regionChoices', 'regionCountries', 'regionPhones'));
     }
 
     public function saveProfile(Request $request)
@@ -145,12 +145,23 @@ class RealEstateAgencyController extends Controller
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
             'estimatePrice' => 'nullable|numeric|min:0|max:1000000000',
+            'regionId' => ['required', 'string', 'regex:' . RealEstateAgency::ID],
         ]);
+        $note = null;
         try {
-            $currency = RealEstateAgency::currencyOf((string)($agency['regionId'] ?? ''));
+            [$regionChoices] = RealEstateAgency::regionChoices((string)($agency['sectionId'] ?? ''), (string)($agency['regionId'] ?? ''));
+            if (!isset($regionChoices[$data['regionId']])) {
+                return back()->withInput()->with('re_error', trans('lang.re_signup_section_region'));
+            }
+            $oldCurrency = RealEstateAgency::currencyOf((string)($agency['regionId'] ?? ''));
+            $currency = $data['regionId'] === (string)($agency['regionId'] ?? '') ? $oldCurrency : RealEstateAgency::currencyOf($data['regionId']);
             $cc = '+' . ltrim($data['countryCode'], '+');
             $price = ($data['estimatePrice'] ?? '') === '' || $data['estimatePrice'] === null ? null : RealEstateAgency::money($data['estimatePrice'], $currency);
-            RealEstateAgency::commit([['path' => 're_agencies/' . $agency['id'], 'mode' => 'update', 'fields' => [
+            if ($currency !== $oldCurrency && $price !== null) {
+                $price = null;   // the price was typed in the old region's currency: the agency sets it again
+                $note = trans('lang.re_region_price_reset', ['currency' => $currency]);
+            }
+            $writes = [['path' => 're_agencies/' . $agency['id'], 'mode' => 'update', 'fields' => [
                 'name' => trim($data['name']), 'legalName' => trim((string)($data['legalName'] ?? '')),
                 'registrationNumber' => trim((string)($data['registrationNumber'] ?? '')), 'licenceNumber' => trim((string)($data['licenceNumber'] ?? '')),
                 'description' => trim((string)($data['description'] ?? '')), 'logo' => (string)($data['logo'] ?? ''),
@@ -161,13 +172,19 @@ class RealEstateAgencyController extends Controller
                 'location' => RealEstateAgency::location($data) ?? (trim($data['address']) === trim((string)($agency['address'] ?? '')) ? ($agency['location'] ?? null) : null),
                 // the price of an estimate (client, 8 Dec: paid; user: each agency sets its own); empty = no estimates
                 'estimatePrice' => $price !== null && $price > 0 ? $price : null,
+                'regionId' => $data['regionId'],
                 'updatedAt' => true,
-            ]]]);
+            ]]];
+            if ($data['regionId'] !== (string)($agency['regionId'] ?? '')) {
+                // the owner's account follows the agency's region (users/{uid}.regionId, written at sign-up)
+                $writes[] = ['path' => 'users/' . $request->attributes->get('reUser')['id'], 'mode' => 'update', 'fields' => ['regionId' => $data['regionId']]];
+            }
+            RealEstateAgency::commit($writes);
         } catch (\Throwable $e) {
             report($e);
             return back()->withInput()->with('re_error', trans('lang.re_save_failed'));
         }
-        return redirect()->route('re.profile')->with('re_ok', trans('lang.re_profile_saved'));
+        return redirect()->route('re.profile')->with('re_ok', trans('lang.re_profile_saved') . ($note ? ' ' . $note : ''));
     }
 
     public function documents(Request $request)
