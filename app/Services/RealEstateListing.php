@@ -318,10 +318,66 @@ class RealEstateListing
         }
         $by = $who['kind'] === 'agency' ? 'agency:' . $who['user']['id'] : 'owner:' . $who['owner']['id'];
         $answer['by'] = $by;
+        if (($r['kind'] ?? '') === 'estimate' && in_array($status, ['done', 'refused'], true)) {
+            return self::answerEstimate($r['id'], $status, $answer);
+        }
         RealEstateAgency::commit([['path' => 're_requests/' . $r['id'], 'mode' => 'update', 'fields' => [
             'status' => $status, 'answer' => $answer, 'answeredAt' => true, 'updatedAt' => true,
         ]]]);
         return '';
+    }
+
+    /**
+     * The paid estimate answered (user, 9 Dec; REAL-ESTATE-SPEC D7), in ONE transaction that reads the request again:
+     *  - done: the agency's share (agencyEarning) to its owner's Spideli wallet (re_agencies.authorId: users.wallet_amount +
+     *    the line wallet/{requestId}_a), paymentStatus "settled", settledAt;
+     *  - refused: the price back to the client's Spideli wallet (+ the line wallet/{requestId}_r), paymentStatus "refunded",
+     *    refundedAt, refundReason "refused".
+     * The wallet lines have fixed ids (created only if new): the money cannot move twice. Returns '' or an error message.
+     */
+    public static function answerEstimate($id, $status, array $answer)
+    {
+        $res = RealEstateAgency::transact(function ($read) use ($id, $status, $answer) {
+            $q = $read(['re_requests/' . $id])['re_requests/' . $id];
+            if (!$q || ($q['kind'] ?? '') !== 'estimate' || ($q['paymentStatus'] ?? '') !== 'paid' || !in_array($status, self::nextStatuses($q), true)) {
+                return ['writes' => [], 'result' => 'changed'];   // answered, refunded or expired in the meantime
+            }
+            $cur = strtoupper((string)($q['currency'] ?? ''));
+            $d = in_array($cur, RealEstateAgency::ZERO_DECIMAL, true) ? 0 : 2;
+            $num = function ($v) { return is_numeric($v) ? (float)$v : 0.0; };
+            if ($status === 'done') {
+                $agency = preg_match(RealEstateAgency::ID, (string)($q['agencyId'] ?? '')) ? $read(['re_agencies/' . $q['agencyId']])['re_agencies/' . $q['agencyId']] : null;
+                $holder = (string)($agency['authorId'] ?? '');
+                $u = preg_match(RealEstateAgency::ID, $holder) ? $read(['users/' . $holder])['users/' . $holder] : null;
+                if (!$u || ($u['role'] ?? '') !== 'agency') {
+                    throw new \RuntimeException('Real Estate estimate ' . $id . ': the agency has no owner account to pay');
+                }
+                $amount = round($num($q['agencyEarning'] ?? 0), $d);
+                $who = $holder;
+                $line = ['id' => $id . '_a', 'user_id' => $holder, 'amount' => RealEstateAgency::num($amount), 'isTopUp' => true,
+                    'note' => 'Real Estate estimate payment', 'payment_method' => 'Real Estate estimate', 'payment_status' => 'success',
+                    'transactionUser' => 'agency', 'serviceType' => RealEstateAgency::FLAG, 'order_id' => $id, 'date' => true];
+                $money = ['paymentStatus' => 'settled', 'settledAt' => true];
+            } else {
+                $client = (string)($q['clientId'] ?? '');
+                $u = preg_match(RealEstateAgency::ID, $client) ? $read(['users/' . $client])['users/' . $client] : null;
+                if (!$u) {
+                    throw new \RuntimeException('Real Estate estimate ' . $id . ': no client to refund');
+                }
+                $amount = round($num($q['price'] ?? 0), $d);
+                $who = $client;
+                $line = ['id' => $id . '_r', 'user_id' => $client, 'amount' => RealEstateAgency::num($amount), 'isTopUp' => true,
+                    'note' => 'Real Estate estimate refund (refused by the agency)', 'payment_method' => 'Wallet', 'payment_status' => 'success',
+                    'transactionUser' => 'user', 'order_id' => $id, 'date' => true];
+                $money = ['paymentStatus' => 'refunded', 'refundedAt' => true, 'refundReason' => 'refused'];
+            }
+            return ['result' => '', 'writes' => [
+                ['path' => 'users/' . $who, 'mode' => 'update', 'fields' => ['wallet_amount' => RealEstateAgency::num(round($num($u['wallet_amount'] ?? 0) + $amount, $d))]],
+                ['path' => 'wallet/' . $line['id'], 'mode' => 'create', 'fields' => $line],
+                ['path' => 're_requests/' . $id, 'mode' => 'update', 'fields' => ['status' => $status, 'answer' => $answer, 'answeredAt' => true, 'updatedAt' => true] + $money],
+            ]];
+        });
+        return $res === 'changed' ? trans('lang.re_err_answer_status') : '';
     }
 
     /**

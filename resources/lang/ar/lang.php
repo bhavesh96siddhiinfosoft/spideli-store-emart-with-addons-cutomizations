@@ -1634,6 +1634,19 @@ return [
     're_agent_email_help' => 'البريد الذي يسجل به الوكيل الدخول (غير مستخدم في حساب Spideli آخر).',
     're_agent_password_help' => '8 أحرف أو أكثر. أعطها للوكيل؛ ويمكنه تغييرها عبر «نسيت كلمة المرور».',
     're_agent_account_off' => 'حساب الوكيل الخاص بك معطّل. يرجى التواصل مع وكالتك.',
+    // Real Estate paid estimate in the Store panel (user, 9 Dec)
+    're_wallet' => 'المحفظة',
+    're_wallet_balance' => 'الرصيد',
+    're_wallet_help' => 'تُضاف هنا حصتك من كل تقييم تجيب عليه (السعر ناقص عمولة Spideli). السحب إلى البنك قريبًا.',
+    're_wallet_lines' => 'الحركات',
+    're_wallet_what' => 'البيان',
+    're_wallet_amount' => 'المبلغ',
+    're_wallet_empty' => 'لا شيء بعد.',
+    're_wallet_estimate_line' => 'تقييم تمت الإجابة عليه: حصتك',
+    're_your_share' => 'حصتك',
+    're_answer_by' => 'الرد قبل',
+    're_estimate_money_note' => 'دفع العميل. «منجز» مع نطاق السعر يضيف حصتك إلى محفظتك؛ «مرفوض» يعيد المبلغ للعميل. إذا لم يتم الرد قبل التاريخ أعلاه، يُعاد المبلغ للعميل تلقائيًا.',
+    're_rstatus_expired' => 'لم يتم الرد في الوقت (مُسترد)',
 ];
 ?>
 

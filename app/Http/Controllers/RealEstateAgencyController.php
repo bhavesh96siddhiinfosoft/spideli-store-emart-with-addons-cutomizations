@@ -222,4 +222,29 @@ class RealEstateAgencyController extends Controller
         }
         return redirect()->route('re.documents')->with('re_ok', trans('lang.re_doc_sent'));
     }
+    /**
+     * The agency's wallet (owner only; the paid estimate, user 9 Dec): the balance of the agency owner's Spideli wallet
+     * (users.wallet_amount, where the agency's share of each answered estimate goes) and its lines (wallet, user_id).
+     * Withdrawals come in a later step.
+     */
+    public function wallet(Request $request)
+    {
+        $agency = $request->attributes->get('reAgency');
+        $user = $request->attributes->get('reUser');
+        $balance = 0.0;
+        $lines = [];
+        $currency = '';
+        $error = null;
+        try {
+            $u = RealEstateAgency::get('users/' . $user['id']) ?: [];
+            $balance = is_numeric($u['wallet_amount'] ?? null) ? (float)$u['wallet_amount'] : 0.0;
+            $lines = RealEstateAgency::query('wallet', ['user_id' => (string)$user['id']], 500);
+            uasort($lines, function ($a, $b) { return RealEstateAgency::ts($b['date'] ?? null) <=> RealEstateAgency::ts($a['date'] ?? null); });
+            $currency = RealEstateAgency::currencyOf((string)($agency['regionId'] ?? ''));
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.re_read_error');
+        }
+        return view('realestate.wallet', compact('balance', 'lines', 'currency', 'error'));
+    }
 }

@@ -1642,6 +1642,19 @@ return [
     're_agent_email_help' => 'The e-mail the agent signs in with (not used by another Spideli account).',
     're_agent_password_help' => '8 characters or more. Give it to the agent; they can change it with "Forgot password".',
     're_agent_account_off' => 'Your agent account is switched off. Please contact your agency.',
+    // Real Estate paid estimate in the Store panel (user, 9 Dec)
+    're_wallet' => 'Wallet',
+    're_wallet_balance' => 'Balance',
+    're_wallet_help' => 'Your share of each estimate you answer is added here (the price minus Spideli\'s commission). Withdrawals to a bank are coming.',
+    're_wallet_lines' => 'Movements',
+    're_wallet_what' => 'What',
+    're_wallet_amount' => 'Amount',
+    're_wallet_empty' => 'Nothing yet.',
+    're_wallet_estimate_line' => 'Estimate answered: your share',
+    're_your_share' => 'Your share',
+    're_answer_by' => 'Answer by',
+    're_estimate_money_note' => 'The client has paid. "Done" with your price range pays your share into your wallet; "Refused" refunds the client. Without an answer by the date above, the client is refunded automatically.',
+    're_rstatus_expired' => 'No answer in time (refunded)',
 ];
 ?>
 

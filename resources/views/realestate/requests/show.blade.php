@@ -11,7 +11,7 @@
     $est = is_array($r['estimateOf'] ?? null) ? $r['estimateOf'] : [];
 @endphp
 <div class="page-wrapper">
-    @include($top, ['pageTitle' => trans('lang.re_kind_' . ($r['kind'] ?? 'visit')) . ' - ' . ($p['title'] ?? '')])
+    @include($top, ['pageTitle' => trans('lang.re_kind_' . ($r['kind'] ?? 'visit')) . (!empty($p['title']) ? ' - ' . $p['title'] : '')])
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
@@ -38,6 +38,8 @@
                             @if (($r['kind'] ?? '') === 'estimate')
                                 <li class="d-flex"><label>{{ trans('lang.re_estimate_of') }}</label><span>{{ trim(($est['address'] ?? '') . ' ' . ($est['city'] ?? '')) }} @if (!empty($est['area'])) · {{ $est['area'] }} m²@endif @if (!empty($est['bedrooms'])) · {{ $est['bedrooms'] }} {{ trans('lang.re_f_bedrooms') }}@endif</span></li>
                                 <li class="d-flex"><label>{{ trans('lang.re_payment') }}</label><span>{{ RA::amount($r['price'] ?? null, $cur) }} <span class="badge {{ RA::badge($r['paymentStatus'] ?? 'unpaid') }}">{{ trans('lang.re_pay_' . ($r['paymentStatus'] ?? 'unpaid')) }}</span></span></li>
+                                @if (is_numeric($r['agencyEarning'] ?? null))<li class="d-flex"><label>{{ trans('lang.re_your_share') }}</label><span id="re_your_share">{{ RA::amount($r['agencyEarning'], $cur) }}</span></li>@endif
+                                @if (($r['answerBy'] ?? null) instanceof DateTimeInterface && ($r['paymentStatus'] ?? '') === 'paid')<li class="d-flex"><label>{{ trans('lang.re_answer_by') }}</label><span id="re_answer_by">{{ RA::display($r['answerBy']) }}</span></li>@endif
                             @endif
                             @if (!empty($r['message']) && is_string($r['message']))
                                 <li class="d-flex"><label>{{ trans('lang.re_message') }}</label><span style="white-space:pre-line">{{ $r['message'] }}</span></li>
@@ -61,6 +63,7 @@
                         @if ($next)
                             <form method="POST" action="{{ route($rp . 'requests.answer', $r['id']) }}" id="re_answer_form">
                                 @csrf
+                                @if (($r['kind'] ?? '') === 'estimate')<div class="alert alert-info small" id="re_estimate_money_note">{{ trans('lang.re_estimate_money_note') }}</div>@endif
                                 <div class="form-group"><label for="ra_status">{{ trans('lang.re_new_status') }}</label>
                                     <select class="form-control" id="ra_status" name="status">
                                         @foreach ($next as $ns)<option value="{{ $ns }}" {{ old('status') === $ns ? 'selected' : '' }}>{{ trans('lang.re_rstatus_' . $ns) }}</option>@endforeach

@@ -9,7 +9,7 @@
         <div class="card">
             <div class="card-header" style="display:flex;gap:6px;flex-wrap:wrap">
                 <a href="{{ route($rp . 'requests') }}" class="btn btn-sm {{ $filter === '' ? 'btn-primary' : 'btn-outline-secondary' }}">{{ trans('lang.re_all') }}</a>
-                @foreach (['new', 'in_progress', 'visit_planned', 'done', 'refused', 'cancelled'] as $st)
+                @foreach (['new', 'in_progress', 'visit_planned', 'done', 'refused', 'cancelled', 'expired'] as $st)
                     <a href="{{ route($rp . 'requests', ['status' => $st]) }}" class="btn btn-sm {{ $filter === $st ? 'btn-primary' : 'btn-outline-secondary' }}">{{ trans('lang.re_rstatus_' . $st) }}</a>
                 @endforeach
             </div>

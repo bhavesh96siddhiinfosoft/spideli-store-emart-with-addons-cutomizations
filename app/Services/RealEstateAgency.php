@@ -142,14 +142,17 @@ class RealEstateAgency
      * | 'update']; merge and update only touch the given fields (update needs the document to exist, create needs it
      * not to exist). Timestamps 'createdAt' / 'updatedAt' given as true become the server time.
      */
-    public static function commit(array $writes)
+    public static function commit(array $writes, $transaction = null)
     {
         $body = ['writes' => []];
+        if ($transaction !== null) {
+            $body['transaction'] = $transaction;
+        }
         foreach ($writes as $w) {
             $fields = $w['fields'];
             $stamps = [];
             foreach ($fields as $k => $v) {
-                if ($v === true && in_array($k, ['createdAt', 'updatedAt', 'answeredAt', 'uploadedAt'], true)) {
+                if ($v === true && in_array($k, ['createdAt', 'updatedAt', 'answeredAt', 'uploadedAt', 'date', 'settledAt', 'refundedAt'], true)) {
                     $stamps[] = $k;
                     unset($fields[$k]);
                 }
@@ -185,8 +188,50 @@ class RealEstateAgency
         }
         $r = self::http()->post(self::base() . ':commit', $body);
         if (!$r->successful()) {
+            if ($transaction !== null && in_array($r->status(), [409, 400], true)) {
+                return false;   // the transaction lost a race (or a document changed): the caller tries again
+            }
             throw new \RuntimeException('Firestore write failed (' . $r->status() . ')');
         }
+        return true;
+    }
+
+    /**
+     * A read-write transaction (the paid estimate, user 9 Dec): $work($read) reads with $read([paths]) => [path => fields
+     * or null] (all reads first), then returns the writes (as for commit), or null to write nothing. Retried when another
+     * write got there first. Returns what $work returned as its second value (['writes' => [...], 'result' => x]).
+     */
+    public static function transact(callable $work, $attempts = 3)
+    {
+        for ($i = 1; $i <= $attempts; $i++) {
+            $tx = self::http()->post(self::base() . ':beginTransaction', ['options' => ['readWrite' => new \stdClass()]])->json('transaction');
+            if (!$tx) {
+                throw new \RuntimeException('Firestore transaction refused');
+            }
+            $read = function (array $paths) use ($tx) {
+                $out = array_fill_keys($paths, null);
+                $r = self::http()->post(self::base() . ':batchGet', ['transaction' => $tx, 'documents' => array_map([self::class, 'name'], $paths)]);
+                if (!$r->successful()) {
+                    throw new \RuntimeException('Firestore read failed (' . $r->status() . ')');
+                }
+                foreach ((array)$r->json() as $row) {
+                    if (!empty($row['found']['name'])) {
+                        $path = substr($row['found']['name'], strlen(self::name('')));
+                        $out[$path] = array_map([self::class, 'decode'], $row['found']['fields'] ?? []);
+                    }
+                }
+                return $out;
+            };
+            $plan = $work($read);
+            if ($plan === null || empty($plan['writes'])) {
+                self::http()->post(self::base() . ':rollback', ['transaction' => $tx]);
+                return $plan['result'] ?? null;
+            }
+            if (self::commit($plan['writes'], $tx)) {
+                return $plan['result'] ?? true;
+            }
+        }
+        throw new \RuntimeException('Firestore transaction failed after ' . $attempts . ' tries');
     }
 
     /* ------------------------------------------------------------ the agency of the signed-in user */
@@ -315,7 +360,7 @@ class RealEstateAgency
         return [
             'draft' => 'badge-secondary', 'pending' => 'badge-warning', 'published' => 'badge-success', 'refused' => 'badge-danger',
             'rented' => 'badge-info', 'sold' => 'badge-info', 'archived' => 'badge-secondary',
-            'new' => 'badge-warning', 'in_progress' => 'badge-info', 'visit_planned' => 'badge-info', 'done' => 'badge-success', 'cancelled' => 'badge-secondary',
+            'new' => 'badge-warning', 'in_progress' => 'badge-info', 'visit_planned' => 'badge-info', 'done' => 'badge-success', 'cancelled' => 'badge-secondary', 'expired' => 'badge-dark',
             'approved' => 'badge-success', 'missing' => 'badge-light',
             'unpaid' => 'badge-light', 'paid' => 'badge-info', 'refunded' => 'badge-secondary', 'settled' => 'badge-success',
         ][$status] ?? 'badge-secondary';
