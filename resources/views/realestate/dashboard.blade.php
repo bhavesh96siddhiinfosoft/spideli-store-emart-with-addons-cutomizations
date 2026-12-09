@@ -21,7 +21,8 @@
                     <div class="card-header"><h4 class="mb-0">{{ trans('lang.re_requests_received') }}</h4></div>
                     <div class="card-body">
                         <p class="mb-1"><strong id="re_new_requests">{{ $newRequests }}</strong> {{ trans('lang.re_new_requests') }} · {{ $requestCount }} {{ trans('lang.re_in_total') }}</p>
-                        <p class="text-muted small mb-0">{{ trans('lang.re_coming_soon_requests') }}</p>
+                        <a href="{{ route('re.requests') }}" class="btn btn-sm btn-primary">{{ trans('lang.re_requests_received') }}</a>
+                        <a href="{{ route('re.properties') }}" class="btn btn-sm btn-outline-primary">{{ trans('lang.re_properties') }} ({{ $propertyCount }})</a>
                     </div>
                 </div>
             </div>

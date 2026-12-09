@@ -22,7 +22,8 @@
                     <div class="card-body">
                         <p class="mb-1"><strong id="reo_property_count">{{ $propertyCount }}</strong> {{ trans('lang.re_in_total') }} · {{ $byAgency }} {{ trans('lang.reo_managed_by_agency') }}</p>
                         <p class="mb-1"><strong id="reo_new_requests">{{ $newRequests }}</strong> {{ trans('lang.re_new_requests') }} · {{ $requestCount }} {{ trans('lang.re_in_total') }}</p>
-                        <p class="text-muted small mb-0">{{ trans('lang.reo_coming_soon') }}</p>
+                        <a href="{{ route('reo.properties') }}" class="btn btn-sm btn-primary">{{ trans('lang.reo_my_properties') }}</a>
+                        <a href="{{ route('reo.requests') }}" class="btn btn-sm btn-outline-primary">{{ trans('lang.re_requests_received') }}</a>
                     </div>
                 </div>
             </div>

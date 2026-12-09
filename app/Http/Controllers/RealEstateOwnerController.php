@@ -121,7 +121,7 @@ class RealEstateOwnerController extends Controller
     }
 
     /** The owner's Real Estate section (the first of sectionIds that is one; '' when none is). */
-    protected static function sectionOf(array $owner)
+    public static function sectionOf(array $owner)
     {
         foreach ((array)($owner['sectionIds'] ?? []) as $sid) {
             if (is_string($sid) && preg_match(RealEstateAgency::ID, $sid)) {

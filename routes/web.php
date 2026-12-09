@@ -33,6 +33,15 @@ Route::get('register/agency', [App\Http\Controllers\RealEstateAgencyController::
 Route::post('register/agency', [App\Http\Controllers\RealEstateAgencyController::class, 'register'])->middleware('throttle:10,1')->name('register.agency.store');
 Route::middleware(['auth', 're.agency'])->prefix('real-estate')->name('re.')->group(function () {
     Route::get('/', [App\Http\Controllers\RealEstateAgencyController::class, 'dashboard'])->name('dashboard');
+    // part 2 (user, 9 Dec): properties and the clients' requests (RealEstateListingController)
+    Route::get('/properties', [App\Http\Controllers\RealEstateListingController::class, 'properties'])->name('properties');
+    Route::get('/properties/new', [App\Http\Controllers\RealEstateListingController::class, 'create'])->name('properties.create');
+    Route::post('/properties', [App\Http\Controllers\RealEstateListingController::class, 'store'])->name('properties.store');
+    Route::get('/properties/{id}', [App\Http\Controllers\RealEstateListingController::class, 'edit'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('properties.edit');
+    Route::post('/properties/{id}', [App\Http\Controllers\RealEstateListingController::class, 'update'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('properties.update');
+    Route::get('/requests', [App\Http\Controllers\RealEstateListingController::class, 'requests'])->name('requests');
+    Route::get('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'request'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.show');
+    Route::post('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'answer'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.answer');
 });
 Route::middleware(['auth', 're.agency:owner'])->prefix('real-estate')->name('re.')->group(function () {
     Route::get('/agency', [App\Http\Controllers\RealEstateAgencyController::class, 'profile'])->name('profile');
@@ -46,6 +55,15 @@ Route::get('register/property-owner', [App\Http\Controllers\RealEstateOwnerContr
 Route::post('register/property-owner', [App\Http\Controllers\RealEstateOwnerController::class, 'register'])->middleware('throttle:10,1')->name('register.owner.store');
 Route::middleware(['auth', 're.owner'])->prefix('property-owner')->name('reo.')->group(function () {
     Route::get('/', [App\Http\Controllers\RealEstateOwnerController::class, 'dashboard'])->name('dashboard');
+    // part 2 (user, 9 Dec): properties and the clients' requests (RealEstateListingController)
+    Route::get('/properties', [App\Http\Controllers\RealEstateListingController::class, 'properties'])->name('properties');
+    Route::get('/properties/new', [App\Http\Controllers\RealEstateListingController::class, 'create'])->name('properties.create');
+    Route::post('/properties', [App\Http\Controllers\RealEstateListingController::class, 'store'])->name('properties.store');
+    Route::get('/properties/{id}', [App\Http\Controllers\RealEstateListingController::class, 'edit'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('properties.edit');
+    Route::post('/properties/{id}', [App\Http\Controllers\RealEstateListingController::class, 'update'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('properties.update');
+    Route::get('/requests', [App\Http\Controllers\RealEstateListingController::class, 'requests'])->name('requests');
+    Route::get('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'request'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.show');
+    Route::post('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'answer'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.answer');
     Route::get('/profile', [App\Http\Controllers\RealEstateOwnerController::class, 'profile'])->name('profile');
     Route::post('/profile', [App\Http\Controllers\RealEstateOwnerController::class, 'saveProfile'])->name('profile.save');
     Route::get('/documents', [App\Http\Controllers\RealEstateOwnerController::class, 'documents'])->name('documents');

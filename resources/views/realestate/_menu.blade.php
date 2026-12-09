@@ -5,6 +5,10 @@
     <ul id="sidebarnav">
         <li class="{{ request()->routeIs('re.dashboard') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.dashboard') }}" aria-expanded="false">
                 <i class="mdi mdi-home"></i><span class="hide-menu">{{ trans('lang.dashboard') }}</span></a></li>
+        <li class="{{ request()->routeIs('re.properties*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.properties') }}" aria-expanded="false">
+                <i class="mdi mdi-home-modern"></i><span class="hide-menu">{{ trans('lang.re_properties') }}</span></a></li>
+        <li class="{{ request()->routeIs('re.requests*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.requests') }}" aria-expanded="false">
+                <i class="mdi mdi-message-text"></i><span class="hide-menu">{{ trans('lang.re_requests_received') }}</span></a></li>
         @if ($reIsOwner)
             <li class="{{ request()->routeIs('re.profile') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.profile') }}" aria-expanded="false">
                     <i class="mdi mdi-domain"></i><span class="hide-menu">{{ trans('lang.re_agency_profile') }}</span></a></li>
