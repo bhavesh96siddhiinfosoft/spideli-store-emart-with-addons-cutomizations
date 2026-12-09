@@ -40,6 +40,9 @@ class HomeController extends Controller
         if (in_array($doc['role'] ?? '', \App\Services\RealEstateAgency::ROLES, true)) {
             return redirect()->route('re.dashboard');
         }
+        if (\App\Services\RealEstateAgency::isPropertyOwner($doc)) {
+            return redirect()->route('reo.dashboard');   // a Real Estate property owner (user, 9 Dec)
+        }
         return view('home')->with('id',$id);
     }
 

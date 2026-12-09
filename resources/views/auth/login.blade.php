@@ -193,7 +193,7 @@
                             <div class="form-group">
                                 <div class="col-xs-12">
                                     <label class="mb-4"><strong>{{ trans('lang.login_as') }}</strong></label>
-                                   <div class="d-flex align-items-center gap-2"> 
+                                   <div class="d-flex align-items-center gap-2 spideli-login-roles">{{-- 4 choices: they wrap (user, 9 Dec) --}}<style>.spideli-login-roles{flex-wrap:wrap;row-gap:8px}.spideli-login-roles .radio-inline label{white-space:nowrap}</style> 
                                     <div class="radio radio-info radio-inline">
                                         <input type="radio" name="role" id="role_vendor" value="vendor" checked>
                                         <label for="role_vendor"> {{ trans('lang.owner') }} </label>
@@ -206,6 +206,11 @@
                                     <div class="radio radio-info radio-inline">
                                         <input type="radio" name="role" id="role_agency" value="agency">
                                         <label for="role_agency"> {{ trans('lang.re_login_agency') }} </label>
+                                    </div>
+                                    {{-- Real Estate property owners (user, 9 Dec) --}}
+                                    <div class="radio radio-info radio-inline">
+                                        <input type="radio" name="role" id="role_property_owner" value="property_owner">
+                                        <label for="role_property_owner"> {{ trans('lang.reo_login_owner') }} </label>
                                     </div>
                                   </div>
                                 </div>
@@ -261,6 +266,10 @@
                                     <a href="{{ route('register.agency') }}" id="btn-signup-agency"
                                         class="btn btn-dark btn-lg btn-block text-uppercase waves-effect waves-light btn btn-primary">
                                         <i class="fa fa-building"> </i> {{ trans('lang.re_signup_agency') }}
+                                    </a>
+                                    <a href="{{ route('register.owner') }}" id="btn-signup-property-owner"
+                                        class="btn btn-dark btn-lg btn-block text-uppercase waves-effect waves-light btn btn-primary">
+                                        <i class="fa fa-home"> </i> {{ trans('lang.reo_signup_owner') }}
                                     </a>
 
 
@@ -488,7 +497,13 @@
                         console.log(userEmail);                      
                         database.collection("users").where("email", "==", userEmail).get().then(async function(snapshots) {
                             var userData = snapshots.docs[0].data();
-                            if (userData.role !== role && !(role === 'agency' && userData.role === 'agency_agent')) {
+                            // a Real Estate property owner is an owner of the Owners module (role driver + isOwner) with the Real Estate service
+                            var reoOwner = userData.role === 'driver' && userData.isOwner === true && Array.isArray(userData.serviceTypes) && userData.serviceTypes.indexOf('real-estate-service') !== -1;
+                            if (role === 'property_owner' && !reoOwner) {
+                                $("#password_required").html("<p>{{ trans('lang.reo_not_owner') }}</p>").css('color','red');
+                                return;
+                            }
+                            if (userData.role !== role && !(role === 'agency' && userData.role === 'agency_agent') && !(role === 'property_owner' && reoOwner)) {
                                 $("#password_required").html(
                                     `<p>{{ trans('lang.selected_role') }} (${role}) {{ trans('lang.does_not_match_your_account_type') }} (${userData.role}).</p>`
                                 ).css('color','red');
@@ -629,6 +644,35 @@
                                             }
                                             if (data.access) {
                                                 window.location = "{{ route('re.dashboard') }}";
+                                            } else {
+                                                $("#password_required").html("Login failed - token issue");
+                                            }
+                                        },
+                                        error: function() {
+                                            $("#password_required").html("Server error during login");
+                                        }
+                                    });
+                                } else if (role === "property_owner") {
+                                    /* Real Estate property owner (user, 9 Dec): signed in like an agency; the server checks
+                                     * the owner on each of its pages (re.owner). */
+                                    var ownerToken = await result.user.getIdToken().catch(function () { return ''; });
+                                    $.ajax({
+                                        type: 'POST',
+                                        url: "{{ route('setToken') }}",
+                                        data: {
+                                            id: uid, userId: userData.id || uid, email: email, password: password,
+                                            firstName: userData.firstName || '', lastName: userData.lastName || '',
+                                            profilePicture: userData.profilePictureURL || '', isSubscribed: '', idToken: ownerToken
+                                        },
+                                        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+                                        success: function(data) {
+                                            if (!data.access && data.reason === 'email_not_verified' && window.spideliEmailVerification) {
+                                                $("#password_required").css('color', 'red');
+                                                spideliEmailVerification.show(document.getElementById('password_required'), EV_TEXTS, email, password, '{{ app()->getLocale() }}');
+                                                return;
+                                            }
+                                            if (data.access) {
+                                                window.location = "{{ route('reo.dashboard') }}";
                                             } else {
                                                 $("#password_required").html("Login failed - token issue");
                                             }

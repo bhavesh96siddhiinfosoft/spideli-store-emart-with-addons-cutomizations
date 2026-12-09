@@ -40,6 +40,17 @@ Route::middleware(['auth', 're.agency:owner'])->prefix('real-estate')->name('re.
     Route::get('/documents', [App\Http\Controllers\RealEstateAgencyController::class, 'documents'])->name('documents');
     Route::post('/documents/{key}', [App\Http\Controllers\RealEstateAgencyController::class, 'saveDocument'])->where('key', '[a-z0-9_]{1,60}')->name('documents.save');
 });
+// Real Estate property owners (user, 9 Dec): owners of the Owners module with the Real Estate service sign up and sign
+// in here like the agencies; the admin approves them in Owners > Approval Pending Owners (middleware re.owner).
+Route::get('register/property-owner', [App\Http\Controllers\RealEstateOwnerController::class, 'registerForm'])->name('register.owner');
+Route::post('register/property-owner', [App\Http\Controllers\RealEstateOwnerController::class, 'register'])->middleware('throttle:10,1')->name('register.owner.store');
+Route::middleware(['auth', 're.owner'])->prefix('property-owner')->name('reo.')->group(function () {
+    Route::get('/', [App\Http\Controllers\RealEstateOwnerController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profile', [App\Http\Controllers\RealEstateOwnerController::class, 'profile'])->name('profile');
+    Route::post('/profile', [App\Http\Controllers\RealEstateOwnerController::class, 'saveProfile'])->name('profile.save');
+    Route::get('/documents', [App\Http\Controllers\RealEstateOwnerController::class, 'documents'])->name('documents');
+    Route::post('/documents/{docId}', [App\Http\Controllers\RealEstateOwnerController::class, 'saveDocument'])->where('docId', '[A-Za-z0-9_-]{1,128}')->name('documents.save');
+});
 
 
 Route::post('store-firebase-service', [App\Http\Controllers\HomeController::class, 'storeServiceFile'])->name('storeServiceFile');

@@ -491,4 +491,176 @@ class RealEstateAgency
         $r = self::get('re_requests/' . $id);
         return $r && ($r['agencyId'] ?? '') === $agencyId ? $r + ['id' => $id] : null;
     }
+
+    /* ------------------------------------------------------------ property owners (user, 9 Dec) */
+    /*
+     * A property owner is an owner of the EXISTING Owners module (decided 8 Dec): users/{uid} role "driver", isOwner
+     * true, the Real Estate section in sectionIds / serviceTypes / sectionNames, exactly as the admin's Owners > Create
+     * writes it. They sign up and sign in here (user, 9 Dec); the admin approves them in Owners > Approval Pending
+     * Owners with the Document Management "owner" documents (documents_verify/{uid}, as the driver app sends them).
+     */
+
+    /** Whether users/{uid} is an owner with the Real Estate service. */
+    public static function isPropertyOwner(array $u = null)
+    {
+        return $u && ($u['role'] ?? '') === 'driver' && ($u['isOwner'] ?? false) === true
+            && in_array(self::FLAG, (array)($u['serviceTypes'] ?? []), true);
+    }
+
+    /** users/{uid} (+ id) of a property owner whose account is on; null otherwise. */
+    public static function propertyOwnerOf($uid)
+    {
+        if (!is_string($uid) || !preg_match(self::ID, $uid)) {
+            return null;
+        }
+        $u = self::get('users/' . $uid);
+        return self::isPropertyOwner($u) && ($u['active'] ?? true) !== false ? $u + ['id' => $uid] : null;
+    }
+
+    /** Approved as the admin's Owners menus show it: documents verified, or auto-verified. */
+    public static function ownerApproved(array $u)
+    {
+        return ($u['isDocumentVerify'] ?? false) === true || ($u['isAutoVerify'] ?? false) === true;
+    }
+
+    /** As the admin's owner form: auto-verified only when owner verification is switched off. */
+    public static function ownerAutoVerify()
+    {
+        $s = self::get('settings/document_verification_settings') ?: [];
+        return ($s['isOwnerVerification'] ?? true) === false;
+    }
+
+    /** The phone number without its country code (users.phoneNumber holds both, as the admin writes it). */
+    public static function localPhone(array $u)
+    {
+        $p = (string)($u['phoneNumber'] ?? '');
+        $cc = (string)($u['countryCode'] ?? '');
+        return $cc !== '' && strpos($p, $cc) === 0 ? substr($p, strlen($cc)) : $p;
+    }
+
+    /**
+     * Creates the owner's account (users/{uid}, only if it does not exist yet) for a Firebase sign-in just made in the
+     * browser. The fields are the admin's Owners > Create ones; the address is kept apart (ownerAddress), because a
+     * driver's "location" is its position on the map.
+     */
+    public static function registerOwner($uid, $email, array $in, $sectionName, $autoVerify)
+    {
+        $cc = '+' . ltrim((string)$in['countryCode'], '+');
+        $phone = preg_replace('/\s+/', '', (string)$in['phoneNumber']);
+        $sid = (string)$in['sectionId'];
+        self::commit([['path' => 'users/' . $uid, 'mode' => 'create', 'fields' => [
+            'id' => $uid, 'appIdentifier' => 'web', 'firstName' => trim((string)$in['firstName']), 'lastName' => trim((string)($in['lastName'] ?? '')),
+            'email' => strtolower($email), 'provider' => 'email', 'countryCode' => $cc, 'phoneNumber' => $cc . $phone, 'profilePictureURL' => '',
+            'role' => 'driver', 'isOwner' => true, 'ownerId' => null, 'vendorID' => null, 'active' => true, 'isActive' => false,
+            'isDocumentVerify' => false, 'isAutoVerify' => (bool)$autoVerify, 'wallet_amount' => 0,
+            'userBankDetails' => ['bankName' => '', 'branchName' => '', 'holderName' => '', 'accountNumber' => '', 'otherDetails' => ''],
+            'sectionIds' => [$sid], 'serviceTypes' => [self::FLAG], 'sectionNames' => [$sid => (string)$sectionName], 'vehicleDetails' => null,
+            'regionId' => (string)$in['regionId'], 'ownerAddress' => self::ownerAddress($in),
+            'createdBy' => 'self:' . $uid, 'createdAt' => true, 'termsAcceptedAt' => new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
+        ]]]);
+    }
+
+    /** {address, city, zipCode, location} of an owner, from a form. */
+    public static function ownerAddress(array $in)
+    {
+        return ['address' => trim((string)($in['address'] ?? '')), 'city' => trim((string)($in['city'] ?? '')),
+            'zipCode' => trim((string)($in['zipCode'] ?? '')), 'location' => self::location($in)];
+    }
+
+    /** The owner documents of Document Management (type "owner", enabled), by title: [id => [title, frontSide, backSide]]. */
+    public static function ownerDocumentsAsked()
+    {
+        $out = [];
+        foreach (self::query('documents', ['type' => 'owner'], 100) as $id => $d) {
+            if (($d['enable'] ?? false) === true && trim((string)($d['title'] ?? '')) !== '') {
+                $front = ($d['frontSide'] ?? false) === true;
+                $back = ($d['backSide'] ?? false) === true;
+                $out[$id] = ['title' => trim((string)$d['title']), 'frontSide' => $front || !$back, 'backSide' => $back];
+            }
+        }
+        uasort($out, function ($a, $b) { return strcasecmp($a['title'], $b['title']); });
+        return $out;
+    }
+
+    /**
+     * Where the owner's documents stand (documents_verify/{uid}.documents): [rows => [id, title, frontSide, backSide,
+     * status missing|uploaded|approved|rejected, frontImage, backImage], complete => every one approved].
+     */
+    public static function ownerDocuments($uid, array $asked)
+    {
+        $sent = [];
+        foreach ((array)((self::get('documents_verify/' . $uid) ?: [])['documents'] ?? []) as $d) {
+            if (is_array($d) && isset($d['documentId'])) {
+                $sent[(string)$d['documentId']] = $d;
+            }
+        }
+        $rows = [];
+        $complete = true;
+        foreach ($asked as $id => $a) {
+            $d = $sent[$id] ?? null;
+            $has = $d && ((string)($d['frontImage'] ?? '') !== '' || (string)($d['backImage'] ?? '') !== '');
+            $st = $has ? (in_array($d['status'] ?? '', ['approved', 'rejected', 'uploaded'], true) ? $d['status'] : 'uploaded') : 'missing';
+            $rows[] = $a + ['id' => $id, 'status' => $st, 'frontImage' => (string)($d['frontImage'] ?? ''), 'backImage' => (string)($d['backImage'] ?? '')];
+            if ($st !== 'approved') {
+                $complete = false;
+            }
+        }
+        return ['rows' => $rows, 'complete' => $complete];
+    }
+
+    /**
+     * The owner sends (or replaces) one document, as the driver app does: its entry in documents_verify/{uid}.documents
+     * becomes "uploaded" with the new images (a side not sent keeps its image), and the owner waits for the admin again
+     * (isDocumentVerify false, as the admin's own check would set it).
+     */
+    public static function sendOwnerDocument($uid, $docId, $front, $back)
+    {
+        $cur = self::get('documents_verify/' . $uid);
+        $list = array_values(array_filter((array)($cur['documents'] ?? []), 'is_array'));
+        $entry = ['backImage' => '', 'documentId' => (string)$docId, 'frontImage' => '', 'status' => 'uploaded'];
+        $at = null;
+        foreach ($list as $i => $d) {
+            if ((string)($d['documentId'] ?? '') === (string)$docId) {
+                $entry = $d;
+                $at = $i;
+                break;
+            }
+        }
+        if ($front !== '') {
+            $entry['frontImage'] = $front;
+        }
+        if ($back !== '') {
+            $entry['backImage'] = $back;
+        }
+        $entry['status'] = 'uploaded';
+        if ($at === null) {
+            $list[] = $entry;
+        } else {
+            $list[$at] = $entry;
+        }
+        $fields = ['id' => $uid, 'documents' => $list];
+        if (!$cur) {
+            $fields['type'] = 'owner';
+        }
+        self::commit([
+            ['path' => 'documents_verify/' . $uid, 'mode' => 'merge', 'fields' => $fields],
+            ['path' => 'users/' . $uid, 'mode' => 'update', 'fields' => ['isDocumentVerify' => false]],
+        ]);
+    }
+
+    /** The owner's properties (re_properties ownerId, their own and those an agency manages for them), the latest first. */
+    public static function ownerProperties($uid)
+    {
+        $rows = self::query('re_properties', ['ownerId' => (string)$uid], 2000);
+        uasort($rows, function ($a, $b) { return self::ts($b['updatedAt'] ?? null) <=> self::ts($a['updatedAt'] ?? null); });
+        return $rows;
+    }
+
+    /** The clients' requests on the owner's properties: [id => request], the latest first. */
+    public static function ownerRequests($uid)
+    {
+        $rows = self::query('re_requests', ['ownerId' => (string)$uid], 2000);
+        uasort($rows, function ($a, $b) { return self::ts($b['createdAt'] ?? null) <=> self::ts($a['createdAt'] ?? null); });
+        return $rows;
+    }
 }

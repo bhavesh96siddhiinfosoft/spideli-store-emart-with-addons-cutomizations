@@ -67,5 +67,6 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'check.subscription' => \App\Http\Middleware\CheckSubscriptionPlan::class,
         're.agency' => \App\Http\Middleware\RealEstateAgencyAccess::class,   // Real Estate agencies (client, 8 Dec)
+        're.owner' => \App\Http\Middleware\RealEstateOwnerAccess::class,     // Real Estate property owners (user, 9 Dec)
     ];
 }

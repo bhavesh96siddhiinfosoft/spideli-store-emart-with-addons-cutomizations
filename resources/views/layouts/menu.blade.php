@@ -1,6 +1,9 @@
 {{-- Real Estate agencies (client, 8 Dec): an agency owner or agent gets its own menu; stores and employees keep theirs. --}}
 @if (in_array($authRole ?? '', ['agency', 'agency_agent'], true))
 @include('realestate._menu')
+@elseif (($authRole ?? '') === 'driver' && is_array($authUser ?? null) && ($authUser['isOwner'] ?? false) === true && in_array('real-estate-service', (array)($authUser['serviceTypes'] ?? []), true))
+{{-- a Real Estate property owner (user, 9 Dec) --}}
+@include('realestate._owner_menu')
 @else
 <nav class="sidebar-nav">
     <ul id="sidebarnav">
