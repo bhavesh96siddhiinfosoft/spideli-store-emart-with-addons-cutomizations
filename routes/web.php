@@ -73,6 +73,8 @@ Route::middleware(['auth', 're.agency:owner'])->prefix('real-estate')->name('re.
     Route::get('/withdraw-method/add', [App\Http\Controllers\WithdrawMethodController::class, 'agencyCreate'])->name('withdraw-method.create');
     // RE4 (client, 10 Dec): owners hand properties to the agency; its owner accepts / refuses / gives notice
     Route::get('/mandates', [App\Http\Controllers\RealEstateMandateController::class, 'agencyIndex'])->name('mandates');
+    // RE9 (client, 10 Dec; D30-D32): the agency's monthly report (its owner)
+    Route::get('/reports', [App\Http\Controllers\RealEstateStatementController::class, 'agency'])->name('reports');
     Route::post('/mandates/{id}/accept', [App\Http\Controllers\RealEstateMandateController::class, 'agencyAccept'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('mandates.accept');
     Route::post('/mandates/{id}/refuse', [App\Http\Controllers\RealEstateMandateController::class, 'agencyRefuse'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('mandates.refuse');
     Route::post('/mandates/{id}/notice', [App\Http\Controllers\RealEstateMandateController::class, 'agencyNotice'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('mandates.notice');
@@ -98,6 +100,8 @@ Route::middleware(['auth', 're.owner'])->prefix('property-owner')->name('reo.')-
     Route::post('/documents/{docId}', [App\Http\Controllers\RealEstateOwnerController::class, 'saveDocument'])->where('docId', '[A-Za-z0-9_-]{1,128}')->name('documents.save');
     // RE4 (client, 10 Dec): hand a property to an agency, withdraw the request, take it back
     Route::get('/agencies', [App\Http\Controllers\RealEstateMandateController::class, 'ownerIndex'])->name('mandates');
+    // RE9 (client, 10 Dec; D30-D32): the owner's monthly statements
+    Route::get('/statements', [App\Http\Controllers\RealEstateStatementController::class, 'owner'])->name('statements');
     Route::post('/agencies', [App\Http\Controllers\RealEstateMandateController::class, 'ownerAsk'])->middleware('throttle:20,1')->name('mandates.ask');
     Route::post('/agencies/{id}/cancel', [App\Http\Controllers\RealEstateMandateController::class, 'ownerCancel'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('mandates.cancel');
     Route::post('/agencies/{id}/take-back', [App\Http\Controllers\RealEstateMandateController::class, 'ownerTakeBack'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('mandates.takeback');

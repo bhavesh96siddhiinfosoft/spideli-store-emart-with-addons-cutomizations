@@ -27,6 +27,9 @@
                     <i class="mdi mdi-key-variant"></i><span class="hide-menu">{{ trans('lang.rem_menu_agency') }}</span></a></li>
             <li class="{{ request()->routeIs('re.wallet') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.wallet') }}" aria-expanded="false">
                     <i class="mdi mdi-wallet"></i><span class="hide-menu">{{ trans('lang.re_wallet') }}</span></a></li>
+            {{-- RE9 (client, 10 Dec): the agency's monthly report --}}
+            <li class="{{ request()->routeIs('re.reports') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.reports') }}" aria-expanded="false">
+                    <i class="mdi mdi-chart-bar"></i><span class="hide-menu">{{ trans('lang.rst_agency_menu') }}</span></a></li>
         @endif
     </ul>
     <p class="web_version"></p>
