@@ -1,13 +1,13 @@
-{{-- RE5 repairs: browser upload to Firebase Storage (real_estate/{agencyId|ownerUid}/repairs/) for
+{{-- RE5 repairs (and RE6 projects): browser upload to Firebase Storage (real_estate/{agencyId|ownerUid}/{$sub, default repairs}/) for
      - .rrp-photos blocks (data-max): several photos, sent as photos[];
      - .rrp-one blocks: one file (an invoice: photo or PDF) into the hidden input .rrp-one-url. Needs $folder. --}}
 <script>
 (function () {
     var T = {!! json_encode(['uploading' => trans('lang.rel_uploading'), 'failed' => trans('lang.rel_upload_failed'), 'type' => trans('lang.rrp_file_type'),
         'size' => trans('lang.rel_file_size'), 'wait' => trans('lang.rel_upload_wait'), 'full' => trans('lang.rrp_err_photos_max'), 'ok' => trans('lang.rrp_file_ok')]) !!};
-    var FOLDER = {!! json_encode((string)($folder ?? 'x')) !!}, IMG = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'}, ANY = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf'};
+    var FOLDER = {!! json_encode((string)($folder ?? 'x')) !!}, SUB = {!! json_encode((string)($sub ?? 'repairs')) !!}, IMG = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'}, ANY = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf'};
     async function upload(f, types) {
-        var path = 'real_estate/' + FOLDER + '/repairs/' + Date.now() + '_' + Math.random().toString(36).slice(2, 10) + '.' + types[f.type];
+        var path = 'real_estate/' + FOLDER + '/' + SUB + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 10) + '.' + types[f.type];
         var snap = await firebase.storage().ref(path).put(f, { contentType: f.type });
         return snap.ref.getDownloadURL();
     }

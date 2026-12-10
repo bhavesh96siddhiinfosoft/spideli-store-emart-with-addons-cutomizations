@@ -15,6 +15,9 @@
         {{-- RE5 repairs (client, 10 Dec): the tenants' reports and the repairs --}}
         <li class="{{ request()->routeIs('re.repairs*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.repairs') }}" aria-expanded="false">
                 <i class="mdi mdi-wrench"></i><span class="hide-menu">{{ trans('lang.rrp_menu') }}</span></a></li>
+        {{-- RE6 (client, 10 Dec): construction projects and pre-sales --}}
+        <li class="{{ request()->routeIs('re.projects*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.projects') }}" aria-expanded="false">
+                <i class="mdi mdi-crane"></i><span class="hide-menu">{{ trans('lang.rpj_menu') }}</span></a></li>
         @if ($reIsOwner)
             <li class="{{ request()->routeIs('re.profile') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.profile') }}" aria-expanded="false">
                     <i class="mdi mdi-domain"></i><span class="hide-menu">{{ trans('lang.re_agency_profile') }}</span></a></li>
