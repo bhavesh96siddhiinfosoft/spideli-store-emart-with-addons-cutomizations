@@ -70,6 +70,10 @@
                                             @if (!empty($r['paymentMethod']) && ($r['paidVia'] ?? '') !== 'spideli' || $rs === 'declared')<div>{{ $r['paymentMethod'] ?? '' }}@if (!empty($r['paymentReference'])) · {{ $r['paymentReference'] }}@endif @if (!empty($r['paidOn'])) · {{ $r['paidOn'] }}@endif</div>@endif
                                             @if (!empty($r['declarationNote']))<div class="text-muted" style="white-space:pre-line">{{ $r['declarationNote'] }}</div>@endif
                                             @if (!empty($r['proof']['url']) && preg_match(L::STORAGE, (string)$r['proof']['url']))<a href="{{ $r['proof']['url'] }}" target="_blank" rel="noopener" class="rel-proof"><i class="fa fa-paperclip"></i> {{ trans('lang.rel_proof') }}</a>@endif
+                                            @if (!empty($r['repairs']) && is_array($r['repairs']))
+                                                {{-- RE5 repairs (D26 / D27): approved repairs taken from the owner's part of this rent --}}
+                                                <div class="rel-repairs">@foreach ($r['repairs'] as $rpl)<div>{{ trans('lang.rel_repair_taken', ['title' => $rpl['title'] ?? '', 'amount' => RA::amount($rpl['amount'] ?? 0, $cur)]) }}@if (($rpl['via'] ?? '') === 'outside') <span class="text-muted">({{ trans('lang.rel_via_outside') }})</span>@endif</div>@endforeach</div>
+                                            @endif
                                             @if (in_array($r['commissionStatus'] ?? '', ['owed', 'received'], true))
                                                 <div class="rel-owed">{{ trans('lang.rel_commission_owed', ['amount' => RA::amount($r['commissionOwed'] ?? 0, $cur)]) }}
                                                     <span class="badge {{ ($r['commissionStatus'] ?? '') === 'received' ? 'badge-success' : 'badge-warning' }}">{{ trans('lang.rel_commission_state_' . $r['commissionStatus']) }}</span></div>

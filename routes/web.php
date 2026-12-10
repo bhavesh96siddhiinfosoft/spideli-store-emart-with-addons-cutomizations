@@ -49,6 +49,13 @@ Route::middleware(['auth', 're.agency'])->prefix('real-estate')->name('re.')->gr
     Route::get('/leases/{id}', [App\Http\Controllers\RealEstateLeaseController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('leases.show');
     Route::post('/leases/{id}/close', [App\Http\Controllers\RealEstateLeaseController::class, 'close'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('leases.close');
     Route::post('/leases/{id}/rents/{rentId}', [App\Http\Controllers\RealEstateLeaseController::class, 'rent'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'rentId' => '[A-Za-z0-9_-]{1,140}'])->middleware('throttle:30,1')->name('leases.rent');
+    // RE5 repairs (client, 10 Dec; D26-D29): the tenants' reports and the repairs
+    Route::get('/repairs', [App\Http\Controllers\RealEstateRepairController::class, 'index'])->name('repairs');
+    Route::get('/repairs/new', [App\Http\Controllers\RealEstateRepairController::class, 'create'])->name('repairs.create');
+    Route::post('/repairs', [App\Http\Controllers\RealEstateRepairController::class, 'store'])->middleware('throttle:20,1')->name('repairs.store');
+    Route::get('/repairs/view/{id}', [App\Http\Controllers\RealEstateRepairController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('repairs.show');
+    Route::get('/repairs/report/{id}', [App\Http\Controllers\RealEstateRepairController::class, 'ticket'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('repairs.ticket');
+    Route::post('/repairs/report/{id}', [App\Http\Controllers\RealEstateRepairController::class, 'answer'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('repairs.answer');
 });
 Route::middleware(['auth', 're.agency:owner'])->prefix('real-estate')->name('re.')->group(function () {
     Route::get('/agency', [App\Http\Controllers\RealEstateAgencyController::class, 'profile'])->name('profile');
@@ -101,6 +108,14 @@ Route::middleware(['auth', 're.owner'])->prefix('property-owner')->name('reo.')-
     Route::get('/leases/{id}', [App\Http\Controllers\RealEstateLeaseController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('leases.show');
     Route::post('/leases/{id}/close', [App\Http\Controllers\RealEstateLeaseController::class, 'close'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('leases.close');
     Route::post('/leases/{id}/rents/{rentId}', [App\Http\Controllers\RealEstateLeaseController::class, 'rent'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'rentId' => '[A-Za-z0-9_-]{1,140}'])->middleware('throttle:30,1')->name('leases.rent');
+    // RE5 repairs (client, 10 Dec; D26-D29): the tenants' reports and the repairs
+    Route::get('/repairs', [App\Http\Controllers\RealEstateRepairController::class, 'index'])->name('repairs');
+    Route::get('/repairs/new', [App\Http\Controllers\RealEstateRepairController::class, 'create'])->name('repairs.create');
+    Route::post('/repairs', [App\Http\Controllers\RealEstateRepairController::class, 'store'])->middleware('throttle:20,1')->name('repairs.store');
+    Route::get('/repairs/view/{id}', [App\Http\Controllers\RealEstateRepairController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('repairs.show');
+    Route::get('/repairs/report/{id}', [App\Http\Controllers\RealEstateRepairController::class, 'ticket'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('repairs.ticket');
+    Route::post('/repairs/report/{id}', [App\Http\Controllers\RealEstateRepairController::class, 'answer'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('repairs.answer');
+    Route::post('/repairs/view/{id}/answer', [App\Http\Controllers\RealEstateRepairController::class, 'ownerAnswer'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('repairs.owner');
 });
 
 

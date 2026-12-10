@@ -13,6 +13,9 @@
         {{-- RE5 (client, 10 Dec): leases and monthly rent --}}
         <li class="{{ request()->routeIs('reo.leases*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.leases') }}" aria-expanded="false">
                 <i class="mdi mdi-file-document-box"></i><span class="hide-menu">{{ trans('lang.rel_menu') }}</span></a></li>
+        {{-- RE5 repairs (client, 10 Dec): the tenants' reports and the repairs --}}
+        <li class="{{ request()->routeIs('reo.repairs*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.repairs') }}" aria-expanded="false">
+                <i class="mdi mdi-wrench"></i><span class="hide-menu">{{ trans('lang.rrp_menu') }}</span></a></li>
         <li class="{{ request()->routeIs('reo.profile') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.profile') }}" aria-expanded="false">
                 <i class="mdi mdi-account"></i><span class="hide-menu">{{ trans('lang.reo_my_profile') }}</span></a></li>
         <li class="{{ request()->routeIs('reo.documents') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.documents') }}" aria-expanded="false">

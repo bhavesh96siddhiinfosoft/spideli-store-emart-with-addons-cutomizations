@@ -357,7 +357,10 @@ class RealEstateLease
         if (!is_string($rentId) || !preg_match(RealEstateAgency::ID, $rentId) || strpos($rentId, (string)$leaseId . '_') !== 0) {
             throw new \RuntimeException(trans('lang.re_not_found'));
         }
-        return RealEstateAgency::transact(function ($read) use ($who, $leaseId, $rentId, $action, $data, $byUid) {
+        // RE5 repairs D27: the repairs that may wait on the property (queries cannot run inside the transaction)
+        $pre = in_array($action, ['confirm', 'outside'], true) ? (RealEstateAgency::get(self::RENTS . '/' . $rentId) ?: []) : [];
+        $repairIds = $pre ? RealEstateRepair::candidates((string)($pre['propertyId'] ?? '')) : [];
+        return RealEstateAgency::transact(function ($read) use ($who, $leaseId, $rentId, $action, $data, $byUid, $repairIds) {
             $docs = $read([self::LEASES . '/' . $leaseId, self::RENTS . '/' . $rentId]);
             $l = $docs[self::LEASES . '/' . $leaseId];
             $r = $docs[self::RENTS . '/' . $rentId];
@@ -398,7 +401,16 @@ class RealEstateLease
             } else {
                 throw new \RuntimeException(trans('lang.re_not_found'));
             }
-            return ['writes' => [['path' => self::RENTS . '/' . $rentId, 'mode' => 'update', 'fields' => $f + ['updatedAt' => true]]], 'result' => $action];
+            $writes = [['path' => self::RENTS . '/' . $rentId, 'mode' => 'update', 'fields' => $f + ['updatedAt' => true]]];
+            if (($f['status'] ?? '') === 'paid') {
+                // D27: the approved repairs are taken from the owner's part of this rent, outside Spideli
+                [$lines, $rw] = RealEstateRepair::outside($read, $r + ['id' => $rentId], $l, $owed['commissionOwed'], $repairIds);
+                if ($lines) {
+                    $writes[0]['fields']['repairs'] = $lines;
+                }
+                $writes = array_merge($writes, $rw);
+            }
+            return ['writes' => $writes, 'result' => $action];
         });
     }
 }
