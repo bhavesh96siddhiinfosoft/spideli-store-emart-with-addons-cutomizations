@@ -9,6 +9,9 @@
                 <i class="mdi mdi-home-modern"></i><span class="hide-menu">{{ trans('lang.re_properties') }}</span></a></li>
         <li class="{{ request()->routeIs('re.requests*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.requests') }}" aria-expanded="false">
                 <i class="mdi mdi-message-text"></i><span class="hide-menu">{{ trans('lang.re_requests_received') }}</span></a></li>
+        {{-- RE5 (client, 10 Dec): leases and monthly rent (the owner and the agents) --}}
+        <li class="{{ request()->routeIs('re.leases*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.leases') }}" aria-expanded="false">
+                <i class="mdi mdi-file-document-box"></i><span class="hide-menu">{{ trans('lang.rel_menu') }}</span></a></li>
         @if ($reIsOwner)
             <li class="{{ request()->routeIs('re.profile') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.profile') }}" aria-expanded="false">
                     <i class="mdi mdi-domain"></i><span class="hide-menu">{{ trans('lang.re_agency_profile') }}</span></a></li>

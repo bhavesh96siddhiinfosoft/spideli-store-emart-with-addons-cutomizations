@@ -10,6 +10,9 @@
                 <i class="mdi mdi-key-variant"></i><span class="hide-menu">{{ trans('lang.rem_menu_owner') }}</span></a></li>
         <li class="{{ request()->routeIs('reo.requests*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.requests') }}" aria-expanded="false">
                 <i class="mdi mdi-message-text"></i><span class="hide-menu">{{ trans('lang.re_requests_received') }}</span></a></li>
+        {{-- RE5 (client, 10 Dec): leases and monthly rent --}}
+        <li class="{{ request()->routeIs('reo.leases*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.leases') }}" aria-expanded="false">
+                <i class="mdi mdi-file-document-box"></i><span class="hide-menu">{{ trans('lang.rel_menu') }}</span></a></li>
         <li class="{{ request()->routeIs('reo.profile') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.profile') }}" aria-expanded="false">
                 <i class="mdi mdi-account"></i><span class="hide-menu">{{ trans('lang.reo_my_profile') }}</span></a></li>
         <li class="{{ request()->routeIs('reo.documents') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.documents') }}" aria-expanded="false">

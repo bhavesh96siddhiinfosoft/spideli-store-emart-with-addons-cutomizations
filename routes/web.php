@@ -42,6 +42,13 @@ Route::middleware(['auth', 're.agency'])->prefix('real-estate')->name('re.')->gr
     Route::get('/requests', [App\Http\Controllers\RealEstateListingController::class, 'requests'])->name('requests');
     Route::get('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'request'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.show');
     Route::post('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'answer'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.answer');
+    // RE5 (client, 10 Dec): leases and monthly rent (record a lease, end it, confirm / record rents paid outside)
+    Route::get('/leases', [App\Http\Controllers\RealEstateLeaseController::class, 'index'])->name('leases');
+    Route::get('/leases/new', [App\Http\Controllers\RealEstateLeaseController::class, 'create'])->name('leases.create');
+    Route::post('/leases', [App\Http\Controllers\RealEstateLeaseController::class, 'store'])->middleware('throttle:20,1')->name('leases.store');
+    Route::get('/leases/{id}', [App\Http\Controllers\RealEstateLeaseController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('leases.show');
+    Route::post('/leases/{id}/close', [App\Http\Controllers\RealEstateLeaseController::class, 'close'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('leases.close');
+    Route::post('/leases/{id}/rents/{rentId}', [App\Http\Controllers\RealEstateLeaseController::class, 'rent'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'rentId' => '[A-Za-z0-9_-]{1,140}'])->middleware('throttle:30,1')->name('leases.rent');
 });
 Route::middleware(['auth', 're.agency:owner'])->prefix('real-estate')->name('re.')->group(function () {
     Route::get('/agency', [App\Http\Controllers\RealEstateAgencyController::class, 'profile'])->name('profile');
@@ -87,6 +94,13 @@ Route::middleware(['auth', 're.owner'])->prefix('property-owner')->name('reo.')-
     Route::post('/agencies', [App\Http\Controllers\RealEstateMandateController::class, 'ownerAsk'])->middleware('throttle:20,1')->name('mandates.ask');
     Route::post('/agencies/{id}/cancel', [App\Http\Controllers\RealEstateMandateController::class, 'ownerCancel'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('mandates.cancel');
     Route::post('/agencies/{id}/take-back', [App\Http\Controllers\RealEstateMandateController::class, 'ownerTakeBack'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('mandates.takeback');
+    // RE5 (client, 10 Dec): leases and monthly rent (record a lease, end it, confirm / record rents paid outside)
+    Route::get('/leases', [App\Http\Controllers\RealEstateLeaseController::class, 'index'])->name('leases');
+    Route::get('/leases/new', [App\Http\Controllers\RealEstateLeaseController::class, 'create'])->name('leases.create');
+    Route::post('/leases', [App\Http\Controllers\RealEstateLeaseController::class, 'store'])->middleware('throttle:20,1')->name('leases.store');
+    Route::get('/leases/{id}', [App\Http\Controllers\RealEstateLeaseController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('leases.show');
+    Route::post('/leases/{id}/close', [App\Http\Controllers\RealEstateLeaseController::class, 'close'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('leases.close');
+    Route::post('/leases/{id}/rents/{rentId}', [App\Http\Controllers\RealEstateLeaseController::class, 'rent'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'rentId' => '[A-Za-z0-9_-]{1,140}'])->middleware('throttle:30,1')->name('leases.rent');
 });
 
 
