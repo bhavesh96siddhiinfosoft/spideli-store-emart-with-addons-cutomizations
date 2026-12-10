@@ -287,6 +287,7 @@ class RealEstateAgency
             'maxPhotos' => max(1, min(50, (int)($s['maxPhotos'] ?? 15))),
             'estimateAnswerDays' => max(1, min(60, (int)($s['estimateAnswerDays'] ?? 7))),
             'minWithdrawal' => is_numeric($s['minWithdrawal'] ?? null) && (float)$s['minWithdrawal'] > 0 ? (float)$s['minWithdrawal'] : null,   // agency withdrawals (admin setting)
+            'mandateNoticeDays' => is_numeric($s['mandateNoticeDays'] ?? null) ? max(0, min(365, (int)$s['mandateNoticeDays'])) : 30,   // RE4 (admin setting)
             'agencyDocuments' => $docs,
             'ownershipProofs' => is_array($s['ownershipProofs'] ?? null)
                 ? array_values(array_filter(array_map('strval', $s['ownershipProofs']), 'strlen')) : ['Land title', 'Sale deed', 'Other proof of ownership'],

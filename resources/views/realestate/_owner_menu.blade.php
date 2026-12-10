@@ -5,6 +5,9 @@
                 <i class="mdi mdi-home"></i><span class="hide-menu">{{ trans('lang.dashboard') }}</span></a></li>
         <li class="{{ request()->routeIs('reo.properties*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.properties') }}" aria-expanded="false">
                 <i class="mdi mdi-home-modern"></i><span class="hide-menu">{{ trans('lang.reo_my_properties') }}</span></a></li>
+        {{-- RE4 (client, 10 Dec): hand a property to an agency --}}
+        <li class="{{ request()->routeIs('reo.mandates*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.mandates') }}" aria-expanded="false">
+                <i class="mdi mdi-key-variant"></i><span class="hide-menu">{{ trans('lang.rem_menu_owner') }}</span></a></li>
         <li class="{{ request()->routeIs('reo.requests*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.requests') }}" aria-expanded="false">
                 <i class="mdi mdi-message-text"></i><span class="hide-menu">{{ trans('lang.re_requests_received') }}</span></a></li>
         <li class="{{ request()->routeIs('reo.profile') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('reo.profile') }}" aria-expanded="false">

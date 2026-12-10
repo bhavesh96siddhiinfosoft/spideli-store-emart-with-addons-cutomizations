@@ -146,6 +146,7 @@ class RealEstateAgencyController extends Controller
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
             'estimatePrice' => 'nullable|numeric|min:0|max:1000000000',
+            'managementFee' => 'nullable|numeric|min:0|max:100',   // RE4 (client, 10 Dec, D14): % of the rent for managing an owner's property
             'regionId' => ['required', 'string', 'regex:' . RealEstateAgency::ID],
             'bank.holderName' => 'nullable|string|max:120',
             'bank.bankName' => 'nullable|string|max:120',
@@ -178,6 +179,7 @@ class RealEstateAgencyController extends Controller
                 'location' => RealEstateAgency::location($data) ?? (trim($data['address']) === trim((string)($agency['address'] ?? '')) ? ($agency['location'] ?? null) : null),
                 // the price of an estimate (client, 8 Dec: paid; user: each agency sets its own); empty = no estimates
                 'estimatePrice' => $price !== null && $price > 0 ? $price : null,
+                'managementFee' => is_numeric($data['managementFee'] ?? null) ? round((float)$data['managementFee'], 2) : null,
                 'regionId' => $data['regionId'],
                 'updatedAt' => true,
             ]]];

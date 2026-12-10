@@ -33,7 +33,7 @@
             @endif
             <span class="text-muted ml-1">{{ $settings['reviewProperties'] ? trans('lang.re_review_note') : trans('lang.re_no_review_note') }}</span>
             @if (!$approved)<div class="small text-warning mt-1">{{ trans('lang.re_not_approved_note') }}</div>@endif
-            @if (!$editable)<div class="small text-muted mt-1" id="re_locked_note">{{ ($p['managedBy'] ?? '') === 'agency' && $rp === 'reo.' ? trans('lang.re_managed_note') : trans('lang.re_locked_note') }}</div>@endif
+            @if (!$editable)<div class="small text-muted mt-1" id="re_locked_note">{{ ($p['managedBy'] ?? '') === 'agency' && $rp === 'reo.' ? trans('lang.re_managed_note') : trans('lang.re_locked_note') }}@if (($p['managedBy'] ?? '') === 'agency' && $rp === 'reo.') <a href="{{ route('reo.mandates') }}" id="re_managed_link">{{ trans('lang.rem_menu_owner') }}</a>@endif</div>@endif
         </div></div>
         <div class="card">
             <div class="card-body">

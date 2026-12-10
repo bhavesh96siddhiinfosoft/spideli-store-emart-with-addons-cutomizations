@@ -64,6 +64,13 @@
                                 <div class="col-7"><input type="number" class="form-control" id="rp_estimate" name="estimatePrice" min="0" step="{{ in_array($currency, App\Services\RealEstateAgency::ZERO_DECIMAL, true) ? '1' : '0.01' }}" value="{{ old('estimatePrice', $reAgency['estimatePrice'] ?? '') }}">
                                     <div class="form-text text-muted">{{ trans('lang.re_estimate_price_help') }}</div></div></div>
                         </fieldset>
+                        {{-- RE4 (client, 10 Dec, D14): the fee for managing an owner's property; owners see it and accept it --}}
+                        <fieldset id="rp_management">
+                            <legend>{{ trans('lang.rem_fee') }}</legend>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="rp_mfee">{{ trans('lang.rem_fee') }} (%)</label>
+                                <div class="col-7"><input type="number" class="form-control" id="rp_mfee" name="managementFee" min="0" max="100" step="0.01" value="{{ old('managementFee', $reAgency['managementFee'] ?? '') }}">
+                                    <div class="form-text text-muted">{{ trans('lang.rem_fee_help') }}</div></div></div>
+                        </fieldset>
                         {{-- withdrawals (user, 9 Dec): the bank account the admin pays, as a store's bank details --}}
                         <fieldset id="rp_bank">
                             <legend>{{ trans('lang.re_wd_bank_details') }}</legend>

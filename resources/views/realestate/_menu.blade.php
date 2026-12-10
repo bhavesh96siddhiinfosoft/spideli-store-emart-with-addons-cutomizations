@@ -16,6 +16,9 @@
                     <i class="mdi mdi-file-document"></i><span class="hide-menu">{{ trans('lang.re_documents') }}</span></a></li>
             <li class="{{ request()->routeIs('re.agents*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.agents') }}" aria-expanded="false">
                     <i class="mdi mdi-account-multiple"></i><span class="hide-menu">{{ trans('lang.re_agents') }}</span></a></li>
+            {{-- RE4 (client, 10 Dec): the owners' properties handed to the agency --}}
+            <li class="{{ request()->routeIs('re.mandates*') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.mandates') }}" aria-expanded="false">
+                    <i class="mdi mdi-key-variant"></i><span class="hide-menu">{{ trans('lang.rem_menu_agency') }}</span></a></li>
             <li class="{{ request()->routeIs('re.wallet') ? 'active' : '' }}"><a class="waves-effect waves-dark" href="{{ route('re.wallet') }}" aria-expanded="false">
                     <i class="mdi mdi-wallet"></i><span class="hide-menu">{{ trans('lang.re_wallet') }}</span></a></li>
         @endif
