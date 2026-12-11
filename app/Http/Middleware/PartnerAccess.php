@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * F11 Partner Panel pages of the Store panel: only for a signed-in partner owner or staff member whose company exists and is
  * switched on, checked on the server (users/{uid} role + insurance_partners/{partnerId}). "partner:owner" is for the
- * company's owner only (company, documents, staff, wallet). The user and the company are given to the controller and views.
+ * company's owner only (company, documents, staff, wallet); "partner:insurance" for an insurance company (phase 2). The user and the company are given to the controller and views.
  */
 class PartnerAccess
 {
@@ -42,6 +42,9 @@ class PartnerAccess
         [$ptUser, $ptPartner] = $found;
         if ($only === 'owner' && !Partner::isOwner($ptUser)) {
             return redirect()->route('partner.dashboard')->with('re_error', trans('lang.pt_owner_only'));
+        }
+        if ($only === 'insurance' && Partner::type($ptPartner) !== 'insurance') {   // F11 phase 2
+            return redirect()->route('partner.dashboard')->with('re_error', trans('lang.pi_insurance_only'));
         }
         $request->attributes->set('ptUser', $ptUser);
         $request->attributes->set('ptPartner', $ptPartner);

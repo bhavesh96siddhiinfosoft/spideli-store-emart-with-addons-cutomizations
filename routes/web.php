@@ -104,6 +104,26 @@ Route::middleware(['auth', 'partner:owner'])->prefix('partner')->name('partner.'
     Route::post('/wallet/payout', [App\Http\Controllers\PartnerController::class, 'savePayout'])->name('wallet.payout');
     Route::post('/wallet/withdraw', [App\Http\Controllers\PartnerController::class, 'withdraw'])->middleware('throttle:10,1')->name('wallet.withdraw');
 });
+// F11 phase 2: an insurance partner's products, quotes, policies and claims (actions run by the admin's engine)
+Route::middleware(['auth', 'partner:insurance'])->prefix('partner/insurance')->name('partner.insurance.')->group(function () {
+    Route::get('/products', [App\Http\Controllers\PartnerInsuranceController::class, 'products'])->name('products');
+    Route::get('/products/new', [App\Http\Controllers\PartnerInsuranceController::class, 'productForm'])->name('products.create');
+    Route::post('/products/new', [App\Http\Controllers\PartnerInsuranceController::class, 'productSave'])->middleware('throttle:30,1')->name('products.store');
+    Route::get('/products/{id}', [App\Http\Controllers\PartnerInsuranceController::class, 'productForm'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('products.edit');
+    Route::post('/products/{id}', [App\Http\Controllers\PartnerInsuranceController::class, 'productSave'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('products.update');
+    Route::get('/products/{id}/document/{index}', [App\Http\Controllers\PartnerInsuranceController::class, 'productDocument'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'index' => '[0-9]+'])->name('products.document');
+    Route::get('/quotes', [App\Http\Controllers\PartnerInsuranceController::class, 'quotes'])->name('quotes');
+    Route::get('/quotes/{id}', [App\Http\Controllers\PartnerInsuranceController::class, 'quote'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('quotes.show');
+    Route::post('/quotes/{id}/{action}', [App\Http\Controllers\PartnerInsuranceController::class, 'quoteAction'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'action' => 'price|refuse'])->middleware('throttle:30,1')->name('quotes.action');
+    Route::get('/policies', [App\Http\Controllers\PartnerInsuranceController::class, 'policies'])->name('policies');
+    Route::get('/policies/{id}', [App\Http\Controllers\PartnerInsuranceController::class, 'policy'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('policies.show');
+    Route::post('/policies/{id}/{action}', [App\Http\Controllers\PartnerInsuranceController::class, 'policyAction'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'action' => 'activate|refuse|cancel|keep|renewal-premium'])->middleware('throttle:30,1')->name('policies.action');
+    Route::get('/policies/{id}/document/{index}', [App\Http\Controllers\PartnerInsuranceController::class, 'policyDocument'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'index' => '[0-9]+'])->name('policies.document');
+    Route::get('/claims', [App\Http\Controllers\PartnerInsuranceController::class, 'claims'])->name('claims');
+    Route::get('/claims/{id}', [App\Http\Controllers\PartnerInsuranceController::class, 'claim'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('claims.show');
+    Route::post('/claims/{id}/{action}', [App\Http\Controllers\PartnerInsuranceController::class, 'claimAction'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'action' => 'review|request-info|approve|pay|reject'])->middleware('throttle:30,1')->name('claims.action');
+    Route::get('/claims/{id}/file/{index}', [App\Http\Controllers\PartnerInsuranceController::class, 'claimFile'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'index' => '[0-9]+'])->name('claims.file');
+});
 // Real Estate property owners (user, 9 Dec): owners of the Owners module with the Real Estate service sign up and sign
 // in here like the agencies; the admin approves them in Owners > Approval Pending Owners (middleware re.owner).
 Route::get('register/property-owner', [App\Http\Controllers\RealEstateOwnerController::class, 'registerForm'])->name('register.owner');

@@ -30,4 +30,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // F11 phase 2: the admin panel the Partner Panel asks for its insurance actions (money engine)
+    'spideli_admin' => [
+        'url' => env('SPIDELI_ADMIN_URL', 'https://spideli.com/admin'),
+    ],
+
 ];

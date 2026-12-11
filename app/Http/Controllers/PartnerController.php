@@ -94,12 +94,24 @@ class PartnerController extends Controller
             foreach (Partner::withdrawals($partner['id']) as $w) {
                 $pending += ($w['status'] ?? '') === 'pending' ? 1 : 0;
             }
+            if (Partner::type($partner) === 'insurance') {   // F11 phase 2: the work waiting
+                $pi = \App\Services\PartnerInsurance::class;
+                $ids = array_keys($pi::products($partner['id']));
+                $policies = $pi::policies($ids);
+                $work = [
+                    'products' => count($ids),
+                    'quotes' => count(array_filter($pi::quotes($ids), function ($q) use ($pi) { return in_array($q['status'] ?? '', $pi::QUOTE_OPEN, true); })),
+                    'policies' => count(array_filter($policies, function ($p) use ($pi) { return in_array($p['status'] ?? '', $pi::POLICY_WORK, true); })),
+                    'claims' => count(array_filter($pi::claims(array_keys($policies)), function ($c) use ($pi) { return in_array($c['status'] ?? '', $pi::CLAIM_OPEN, true); })),
+                ];
+            }
         } catch (\Throwable $e) {
             report($e);
             $error = trans('lang.re_read_error');
         }
         $docs = Partner::documents($partner);
-        return view('partner.dashboard', compact('balances', 'staffCount', 'pending', 'docs', 'error'));
+        $work = $work ?? null;
+        return view('partner.dashboard', compact('balances', 'staffCount', 'pending', 'docs', 'error', 'work'));
     }
 
     public function company(Request $request)
@@ -243,13 +255,17 @@ class PartnerController extends Controller
         try {
             $balances = Partner::balances($partner['id']);
             $withdrawals = Partner::withdrawals($partner['id']);
+            foreach (array_keys($balances) as $cur) {   // F11 phase 2: the wallet's movements (premiums, claims, refunds, withdrawals)
+                $movements[$cur] = \App\Services\PartnerInsurance::movements($partner['id'], $cur);
+            }
         } catch (\Throwable $e) {
             report($e);
             $error = trans('lang.re_read_error');
         }
         $accounts = Partner::payoutAccounts($partner);
         $saved = is_array($partner['payoutAccounts'] ?? null) ? $partner['payoutAccounts'] : [];
-        return view('partner.wallet', compact('balances', 'withdrawals', 'accounts', 'saved', 'error'));
+        $movements = $movements ?? [];
+        return view('partner.wallet', compact('balances', 'withdrawals', 'accounts', 'saved', 'error', 'movements'));
     }
 
     public function savePayout(Request $request)

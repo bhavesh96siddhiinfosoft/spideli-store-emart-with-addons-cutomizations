@@ -95,6 +95,27 @@
                         </div>
                     </div>
                 </div>
+                {{-- F11 phase 2: the wallet's movements, from the Finance ledger --}}
+                @foreach ($movements as $cur => $rows)
+                <div class="card mt-3">
+                    <div class="card-header"><h4 class="mb-0">{{ trans('lang.pi_movements') }} · {{ $cur }}</h4></div>
+                    <div class="card-body"><div class="table-responsive">
+                        <table class="table table-bordered table-sm mb-0 pi-movements">
+                            <thead><tr><th>{{ trans('lang.date') }}</th><th>{{ trans('lang.pi_movement') }}</th><th>{{ trans('lang.pi_description') }}</th><th class="text-right">{{ trans('lang.re_wallet_amount') }}</th></tr></thead>
+                            <tbody>
+                            @forelse ($rows as $m)
+                                @php $mk = 'lang.pi_mv_' . $m['type']; $ml = trans($mk); @endphp
+                                <tr><td>{{ \App\Services\RealEstateAgency::display($m['at']) }}</td><td>{{ $ml === $mk ? $m['type'] : $ml }}<div class="small text-muted">{{ $m['reference'] }}</div></td>
+                                    <td class="small">{{ $m['description'] }}</td>
+                                    <td class="text-right {{ $m['delta'] < 0 ? 'text-danger' : 'text-success' }}">{{ $m['delta'] < 0 ? '-' : '+' }}{{ Partner::format(abs($m['delta']), $cur) }}</td></tr>
+                            @empty
+                                <tr><td colspan="4" class="text-muted">—</td></tr>
+                            @endforelse
+                            </tbody>
+                        </table>
+                    </div></div>
+                </div>
+                @endforeach
             </div>
         </div>
     </div>
