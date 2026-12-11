@@ -617,7 +617,7 @@
 
                     /* A Real Estate agency (or its agent) or property owner has no store: the header shows the region
                      * chosen at sign-up, changed in My agency / My profile (user, 9 Dec). null = not one of them. */
-                    const reRegionId = @json(isset($reAgency) ? (string)($reAgency['regionId'] ?? '') : (isset($reOwner) ? (string)($reOwner['regionId'] ?? '') : null));
+                    const reRegionId = @json(isset($reAgency) ? (string)($reAgency['regionId'] ?? '') : (isset($reOwner) ? (string)($reOwner['regionId'] ?? '') : (isset($ptPartner) ? (string)(((array)($ptPartner['regionIds'] ?? []))[0] ?? '') : null)));
                     if (reRegionId !== null) {
                         if (!reRegionId) {
                             return;

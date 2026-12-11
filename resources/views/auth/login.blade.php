@@ -212,6 +212,11 @@
                                         <input type="radio" name="role" id="role_property_owner" value="property_owner">
                                         <label for="role_property_owner"> {{ trans('lang.reo_login_owner') }} </label>
                                     </div>
+                                    {{-- F11 Partner Panel (client, 11 Dec): finance, insurance and project management companies and their staff --}}
+                                    <div class="radio radio-info radio-inline">
+                                        <input type="radio" name="role" id="role_partner" value="partner">
+                                        <label for="role_partner"> {{ trans('lang.pt_login_partner') }} </label>
+                                    </div>
                                   </div>
                                 </div>
                                 <div class="error role_error"></div>
@@ -270,6 +275,11 @@
                                     <a href="{{ route('register.owner') }}" id="btn-signup-property-owner"
                                         class="btn btn-dark btn-lg btn-block text-uppercase waves-effect waves-light btn btn-primary">
                                         <i class="fa fa-home"> </i> {{ trans('lang.reo_signup_owner') }}
+                                    </a>
+                                    {{-- F11 Partner Panel (client, 11 Dec) --}}
+                                    <a href="{{ route('register.partner') }}" id="btn-signup-partner"
+                                        class="btn btn-dark btn-lg btn-block text-uppercase waves-effect waves-light btn btn-primary">
+                                        <i class="fa fa-handshake-o"> </i> {{ trans('lang.pt_signup_partner') }}
                                     </a>
 
 
@@ -503,7 +513,7 @@
                                 $("#password_required").html("<p>{{ trans('lang.reo_not_owner') }}</p>").css('color','red');
                                 return;
                             }
-                            if (userData.role !== role && !(role === 'agency' && userData.role === 'agency_agent') && !(role === 'property_owner' && reoOwner)) {
+                            if (userData.role !== role && !(role === 'agency' && userData.role === 'agency_agent') && !(role === 'property_owner' && reoOwner) && !(role === 'partner' && userData.role === 'partner_staff')) {
                                 $("#password_required").html(
                                     `<p>{{ trans('lang.selected_role') }} (${role}) {{ trans('lang.does_not_match_your_account_type') }} (${userData.role}).</p>`
                                 ).css('color','red');
@@ -644,6 +654,35 @@
                                             }
                                             if (data.access) {
                                                 window.location = "{{ route('re.dashboard') }}";
+                                            } else {
+                                                $("#password_required").html("Login failed - token issue");
+                                            }
+                                        },
+                                        error: function() {
+                                            $("#password_required").html("Server error during login");
+                                        }
+                                    });
+                                } else if (role === "partner") {
+                                    /* F11 Partner Panel (client, 11 Dec): a partner company's owner or staff, signed in like an
+                                     * agency; the server checks the company on each of its pages (partner). */
+                                    var partnerToken = await result.user.getIdToken().catch(function () { return ''; });
+                                    $.ajax({
+                                        type: 'POST',
+                                        url: "{{ route('setToken') }}",
+                                        data: {
+                                            id: uid, userId: userData.id || uid, email: email, password: password,
+                                            firstName: userData.firstName || '', lastName: userData.lastName || '',
+                                            profilePicture: userData.profilePictureURL || '', isSubscribed: '', idToken: partnerToken
+                                        },
+                                        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+                                        success: function(data) {
+                                            if (!data.access && data.reason === 'email_not_verified' && window.spideliEmailVerification) {
+                                                $("#password_required").css('color', 'red');
+                                                spideliEmailVerification.show(document.getElementById('password_required'), EV_TEXTS, email, password, '{{ app()->getLocale() }}');
+                                                return;
+                                            }
+                                            if (data.access) {
+                                                window.location = "{{ route('partner.dashboard') }}";
                                             } else {
                                                 $("#password_required").html("Login failed - token issue");
                                             }

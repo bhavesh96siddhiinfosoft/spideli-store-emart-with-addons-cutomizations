@@ -85,6 +85,25 @@ Route::middleware(['auth', 're.agency:owner'])->prefix('real-estate')->name('re.
     Route::post('/mandates/{id}/refuse', [App\Http\Controllers\RealEstateMandateController::class, 'agencyRefuse'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('mandates.refuse');
     Route::post('/mandates/{id}/notice', [App\Http\Controllers\RealEstateMandateController::class, 'agencyNotice'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('mandates.notice');
 });
+// F11 Partner Panel (client, 9-11 Dec 2026; Option 1: in the Store panel): finance, insurance and project management
+// companies sign up and sign in here; the admin approves them in Finance > Insurance > Partners (middleware partner).
+Route::get('register/partner', [App\Http\Controllers\PartnerController::class, 'registerForm'])->name('register.partner');
+Route::post('register/partner', [App\Http\Controllers\PartnerController::class, 'register'])->middleware('throttle:10,1')->name('register.partner.store');
+Route::middleware(['auth', 'partner'])->prefix('partner')->name('partner.')->group(function () {
+    Route::get('/', [App\Http\Controllers\PartnerController::class, 'dashboard'])->name('dashboard');
+});
+Route::middleware(['auth', 'partner:owner'])->prefix('partner')->name('partner.')->group(function () {
+    Route::get('/company', [App\Http\Controllers\PartnerController::class, 'company'])->name('company');
+    Route::post('/company', [App\Http\Controllers\PartnerController::class, 'saveCompany'])->name('company.save');
+    Route::get('/documents', [App\Http\Controllers\PartnerController::class, 'documents'])->name('documents');
+    Route::post('/documents/{key}', [App\Http\Controllers\PartnerController::class, 'saveDocument'])->where('key', 'registration|licence')->name('documents.save');
+    Route::get('/staff', [App\Http\Controllers\PartnerController::class, 'staff'])->name('staff');
+    Route::post('/staff', [App\Http\Controllers\PartnerController::class, 'addStaff'])->middleware('throttle:10,1')->name('staff.store');
+    Route::post('/staff/{uid}/active', [App\Http\Controllers\PartnerController::class, 'staffActive'])->where('uid', '[A-Za-z0-9_-]{1,128}')->name('staff.active');
+    Route::get('/wallet', [App\Http\Controllers\PartnerController::class, 'wallet'])->name('wallet');
+    Route::post('/wallet/payout', [App\Http\Controllers\PartnerController::class, 'savePayout'])->name('wallet.payout');
+    Route::post('/wallet/withdraw', [App\Http\Controllers\PartnerController::class, 'withdraw'])->middleware('throttle:10,1')->name('wallet.withdraw');
+});
 // Real Estate property owners (user, 9 Dec): owners of the Owners module with the Real Estate service sign up and sign
 // in here like the agencies; the admin approves them in Owners > Approval Pending Owners (middleware re.owner).
 Route::get('register/property-owner', [App\Http\Controllers\RealEstateOwnerController::class, 'registerForm'])->name('register.owner');
