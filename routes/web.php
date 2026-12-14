@@ -124,6 +124,24 @@ Route::middleware(['auth', 'partner:insurance'])->prefix('partner/insurance')->n
     Route::post('/claims/{id}/{action}', [App\Http\Controllers\PartnerInsuranceController::class, 'claimAction'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'action' => 'review|request-info|approve|pay|reject'])->middleware('throttle:30,1')->name('claims.action');
     Route::get('/claims/{id}/file/{index}', [App\Http\Controllers\PartnerInsuranceController::class, 'claimFile'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'index' => '[0-9]+'])->name('claims.file');
 });
+// F11 phase 3: a finance company's funds, reports, securities, IPOs and stock collections (actions run by the admin's engine)
+Route::middleware(['auth', 'partner:finance'])->prefix('partner/finance')->name('partner.finance.')->group(function () {
+    Route::get('/funds', [App\Http\Controllers\PartnerFinanceController::class, 'funds'])->name('funds');
+    Route::get('/funds/new', [App\Http\Controllers\PartnerFinanceController::class, 'fundForm'])->name('funds.create');
+    Route::post('/funds/new', [App\Http\Controllers\PartnerFinanceController::class, 'fundSave'])->middleware('throttle:30,1')->name('funds.store');
+    Route::get('/funds/{id}', [App\Http\Controllers\PartnerFinanceController::class, 'fund'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('funds.show');
+    Route::get('/funds/{id}/edit', [App\Http\Controllers\PartnerFinanceController::class, 'fundForm'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('funds.edit');
+    Route::post('/funds/{id}/edit', [App\Http\Controllers\PartnerFinanceController::class, 'fundSave'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('funds.update');
+    Route::post('/funds/{id}/{action}', [App\Http\Controllers\PartnerFinanceController::class, 'fundAction'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'action' => 'price|execute-subscriptions|execute-redemptions|refuse-subscription|refuse-redemption|settle|report'])->middleware('throttle:60,1')->name('funds.action');
+    Route::get('/funds/{id}/document/{index}', [App\Http\Controllers\PartnerFinanceController::class, 'fundDocument'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'index' => '[0-9]+'])->name('funds.document');
+    Route::get('/reports', [App\Http\Controllers\PartnerFinanceController::class, 'reports'])->name('reports');
+    Route::get('/reports/{id}', [App\Http\Controllers\PartnerFinanceController::class, 'reportFile'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('reports.file');
+    Route::get('/{kind}', [App\Http\Controllers\PartnerFinanceController::class, 'content'])->where('kind', 'securities|ipos|collections')->name('content');
+    Route::get('/{kind}/new', [App\Http\Controllers\PartnerFinanceController::class, 'contentForm'])->where('kind', 'securities|ipos|collections')->name('content.create');
+    Route::post('/{kind}/new', [App\Http\Controllers\PartnerFinanceController::class, 'contentSave'])->where('kind', 'securities|ipos|collections')->middleware('throttle:30,1')->name('content.store');
+    Route::get('/{kind}/{id}', [App\Http\Controllers\PartnerFinanceController::class, 'contentForm'])->where(['kind' => 'securities|ipos|collections', 'id' => '[A-Za-z0-9_-]{1,128}'])->name('content.edit');
+    Route::post('/{kind}/{id}', [App\Http\Controllers\PartnerFinanceController::class, 'contentSave'])->where(['kind' => 'securities|ipos|collections', 'id' => '[A-Za-z0-9_-]{1,128}'])->middleware('throttle:30,1')->name('content.update');
+});
 // Real Estate property owners (user, 9 Dec): owners of the Owners module with the Real Estate service sign up and sign
 // in here like the agencies; the admin approves them in Owners > Approval Pending Owners (middleware re.owner).
 Route::get('register/property-owner', [App\Http\Controllers\RealEstateOwnerController::class, 'registerForm'])->name('register.owner');

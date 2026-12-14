@@ -94,6 +94,15 @@ class PartnerController extends Controller
             foreach (Partner::withdrawals($partner['id']) as $w) {
                 $pending += ($w['status'] ?? '') === 'pending' ? 1 : 0;
             }
+            if (Partner::type($partner) === 'finance') {   // F11 phase 3: the work waiting
+                $pf = \App\Services\PartnerFinance::class;
+                $ids = array_keys($pf::funds($partner['id']));
+                $fwork = [
+                    'funds' => count($ids),
+                    'subscriptions' => count(array_filter($pf::orders('investment_subscriptions', $ids), function ($s) { return ($s['status'] ?? '') === 'paid'; })),
+                    'redemptions' => count(array_filter($pf::orders('investment_redemptions', $ids), function ($r) { return in_array($r['status'] ?? '', ['submitted', 'settling'], true); })),
+                ];
+            }
             if (Partner::type($partner) === 'insurance') {   // F11 phase 2: the work waiting
                 $pi = \App\Services\PartnerInsurance::class;
                 $ids = array_keys($pi::products($partner['id']));
@@ -111,7 +120,8 @@ class PartnerController extends Controller
         }
         $docs = Partner::documents($partner);
         $work = $work ?? null;
-        return view('partner.dashboard', compact('balances', 'staffCount', 'pending', 'docs', 'error', 'work'));
+        $fwork = $fwork ?? null;
+        return view('partner.dashboard', compact('balances', 'staffCount', 'pending', 'docs', 'error', 'work', 'fwork'));
     }
 
     public function company(Request $request)

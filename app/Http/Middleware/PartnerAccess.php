@@ -46,6 +46,9 @@ class PartnerAccess
         if ($only === 'insurance' && Partner::type($ptPartner) !== 'insurance') {   // F11 phase 2
             return redirect()->route('partner.dashboard')->with('re_error', trans('lang.pi_insurance_only'));
         }
+        if ($only === 'finance' && Partner::type($ptPartner) !== 'finance') {   // F11 phase 3
+            return redirect()->route('partner.dashboard')->with('re_error', trans('lang.pf_finance_only'));
+        }
         $request->attributes->set('ptUser', $ptUser);
         $request->attributes->set('ptPartner', $ptPartner);
         view()->share(['ptUser' => $ptUser, 'ptPartner' => $ptPartner]);
