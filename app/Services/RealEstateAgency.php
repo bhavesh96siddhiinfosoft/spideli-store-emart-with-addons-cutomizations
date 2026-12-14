@@ -421,7 +421,9 @@ class RealEstateAgency
         $sections = [];
         foreach (self::query('sections', ['serviceTypeFlag' => self::FLAG], 100) as $id => $s) {
             if (($s['isActive'] ?? true) !== false) {
-                $sections[$id] = ['name' => (string)($s['name'] ?? $id), 'regionIds' => array_values(array_filter((array)($s['regionIds'] ?? []), 'is_string'))];
+                // F62: the section's name in the panel's language (names.fr in French, else the English one)
+                $nm = (substr(app()->getLocale(), 0, 2) === 'fr' && !empty($s['names']['fr'])) ? $s['names']['fr'] : ($s['names']['en'] ?? ($s['name'] ?? $id));
+                $sections[$id] = ['name' => (string)$nm, 'regionIds' => array_values(array_filter((array)($s['regionIds'] ?? []), 'is_string'))];
             }
         }
         $regions = [];
