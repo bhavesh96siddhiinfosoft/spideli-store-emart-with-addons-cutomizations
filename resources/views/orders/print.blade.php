@@ -124,6 +124,7 @@
                         </dl>
                     </div>
                 </div>
+                <div class="spideli-receipt-signature"></div>{{-- F65: Spideli's signature --}}
                 <span class="dashed-line"></span>
                 <h5 class="text-center pt-3">
                     {{trans('lang.thank_you')}}
@@ -729,4 +730,5 @@
         }
     </script>
 
+    @include('partials.receipt_signature')   {{-- F65 --}}
     @endsection
