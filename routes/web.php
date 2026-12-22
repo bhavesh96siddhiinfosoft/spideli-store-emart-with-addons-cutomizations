@@ -87,6 +87,44 @@ Route::middleware(['auth', 're.agency:owner'])->prefix('real-estate')->name('re.
 });
 // F11 Partner Panel (client, 9-11 Dec 2026; Option 1: in the Store panel): finance, insurance and project management
 // companies sign up and sign in here; the admin approves them in Finance > Insurance > Partners (middleware partner).
+// Spideli Travel (client's answers 22 Dec; admin docs/TRAVEL-PLAN.md): transport companies and their operators. Public sign-up;
+// the company pages need a transport company account (middleware travel, checked on the server); travel:owner = its owner only.
+Route::get('register/transport-company', [App\Http\Controllers\TravelCompanyController::class, 'registerForm'])->name('register.travel');
+Route::post('register/transport-company', [App\Http\Controllers\TravelCompanyController::class, 'register'])->middleware('throttle:10,1')->name('register.travel.store');
+Route::middleware(['auth', 'travel'])->prefix('travel')->name('tr.')->group(function () {
+    Route::get('/', [App\Http\Controllers\TravelCompanyController::class, 'dashboard'])->name('dashboard');
+    Route::get('/departures', [App\Http\Controllers\TravelCompanyController::class, 'departures'])->name('departures');
+    Route::get('/departures/{id}', [App\Http\Controllers\TravelCompanyController::class, 'departure'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('departures.show');
+    Route::get('/bookings', [App\Http\Controllers\TravelCompanyController::class, 'bookings'])->name('bookings');
+    Route::get('/bookings/{code}', [App\Http\Controllers\TravelCompanyController::class, 'booking'])->where('code', 'TRV-[A-Z0-9]{6}')->name('bookings.show');
+    Route::post('/bookings/{code}/cancel', [App\Http\Controllers\TravelCompanyController::class, 'cancelTicket'])->where('code', 'TRV-[A-Z0-9]{6}')->middleware('throttle:30,1')->name('bookings.cancel');
+    Route::get('/bookings/{code}/move', [App\Http\Controllers\TravelCompanyController::class, 'moveForm'])->where('code', 'TRV-[A-Z0-9]{6}')->name('bookings.move');
+    Route::post('/bookings/{code}/move', [App\Http\Controllers\TravelCompanyController::class, 'move'])->where('code', 'TRV-[A-Z0-9]{6}')->middleware('throttle:30,1')->name('bookings.move.save');
+    Route::get('/counter', [App\Http\Controllers\TravelCompanyController::class, 'sellForm'])->name('sell');
+    Route::post('/counter', [App\Http\Controllers\TravelCompanyController::class, 'sell'])->middleware('throttle:60,1')->name('sell.save');
+    Route::get('/boarding', [App\Http\Controllers\TravelCompanyController::class, 'boarding'])->name('boarding');
+    Route::post('/boarding/{code}', [App\Http\Controllers\TravelCompanyController::class, 'board'])->where('code', 'TRV-[A-Z0-9]{6}')->middleware('throttle:120,1')->name('board');
+});
+Route::middleware(['auth', 'travel:owner'])->prefix('travel')->name('tr.')->group(function () {
+    Route::get('/company', [App\Http\Controllers\TravelCompanyController::class, 'company'])->name('company');
+    Route::post('/company', [App\Http\Controllers\TravelCompanyController::class, 'saveCompany'])->name('company.save');
+    Route::get('/documents', [App\Http\Controllers\TravelCompanyController::class, 'documents'])->name('documents');
+    Route::post('/documents/{key}', [App\Http\Controllers\TravelCompanyController::class, 'saveDocument'])->where('key', '[a-z0-9_]{1,60}')->name('documents.save');
+    Route::get('/operators', [App\Http\Controllers\TravelCompanyController::class, 'operators'])->name('operators');
+    Route::post('/operators', [App\Http\Controllers\TravelCompanyController::class, 'addOperator'])->middleware('throttle:20,1')->name('operators.store');
+    Route::post('/operators/{id}/active', [App\Http\Controllers\TravelCompanyController::class, 'operatorActive'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('operators.active');
+    Route::get('/routes', [App\Http\Controllers\TravelCompanyController::class, 'routes'])->name('routes');
+    Route::get('/routes/new', [App\Http\Controllers\TravelCompanyController::class, 'routeForm'])->name('routes.create');
+    Route::post('/routes', [App\Http\Controllers\TravelCompanyController::class, 'routeSave'])->middleware('throttle:30,1')->name('routes.store');
+    Route::get('/routes/{id}', [App\Http\Controllers\TravelCompanyController::class, 'routeForm'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('routes.edit');
+    Route::post('/routes/{id}', [App\Http\Controllers\TravelCompanyController::class, 'routeSave'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('routes.update');
+    Route::post('/departures/{id}/cancel', [App\Http\Controllers\TravelCompanyController::class, 'cancelDeparture'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:20,1')->name('departures.cancel');
+    Route::get('/wallet', [App\Http\Controllers\TravelCompanyController::class, 'wallet'])->name('wallet');
+    Route::post('/wallet/withdraw', [App\Http\Controllers\TravelCompanyController::class, 'withdraw'])->middleware('throttle:10,1')->name('wallet.withdraw');
+    Route::get('/withdraw-method', [App\Http\Controllers\WithdrawMethodController::class, 'travelIndex'])->name('withdraw-method');
+    Route::get('/withdraw-method/add', [App\Http\Controllers\WithdrawMethodController::class, 'travelCreate'])->name('withdraw-method.create');
+    Route::get('/reports', [App\Http\Controllers\TravelCompanyController::class, 'reports'])->name('reports');
+});
 Route::get('register/partner', [App\Http\Controllers\PartnerController::class, 'registerForm'])->name('register.partner');
 Route::post('register/partner', [App\Http\Controllers\PartnerController::class, 'register'])->middleware('throttle:10,1')->name('register.partner.store');
 Route::middleware(['auth', 'partner'])->prefix('partner')->name('partner.')->group(function () {

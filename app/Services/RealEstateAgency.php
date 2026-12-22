@@ -149,6 +149,10 @@ class RealEstateAgency
             $body['transaction'] = $transaction;
         }
         foreach ($writes as $w) {
+            if (($w['mode'] ?? '') === 'delete') {   // Travel (22 Dec): a departure without bookings that its route no longer makes
+                $body['writes'][] = ['delete' => self::name($w['path'])];
+                continue;
+            }
             $fields = $w['fields'];
             $stamps = [];
             foreach ($fields as $k => $v) {

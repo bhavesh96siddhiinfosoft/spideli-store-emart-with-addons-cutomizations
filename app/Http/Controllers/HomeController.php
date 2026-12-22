@@ -43,6 +43,9 @@ class HomeController extends Controller
         if (in_array($doc['role'] ?? '', \App\Services\Partner::ROLES, true)) {
             return redirect()->route('partner.dashboard');   // F11 Partner Panel (client, 11 Dec)
         }
+        if (in_array($doc['role'] ?? '', \App\Services\Travel::ROLES, true)) {
+            return redirect()->route('tr.dashboard');   // Spideli Travel: a transport company or its operator (client, 22 Dec)
+        }
         if (\App\Services\RealEstateAgency::isPropertyOwner($doc)) {
             return redirect()->route('reo.dashboard');   // a Real Estate property owner (user, 9 Dec)
         }
