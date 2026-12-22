@@ -62,17 +62,17 @@
                         {{-- T13: the company's fees and the validity of its tickets --}}
                         <fieldset id="tc_fees">
                             <legend>{{ trans('lang.trs_fees_validity') }}</legend>
-                            <p class="text-muted small">{{ trans('lang.trs_fees_help') }}</p>
+                            <div class="form-group row width-100"><div class="col-12"><div class="form-text text-muted" id="tc_fees_help">{{ trans('lang.trs_fees_help') }}</div></div></div>
                             @foreach (['rebookingFee' => 'trs_rebooking_fee', 'rescheduleFee' => 'trs_reschedule_fee'] as $k => $label)
                                 @php $f = Travel::fee($trCompany[$k] ?? null); @endphp
                                 <div class="form-group row width-50"><label class="col-3 control-label" for="tc_{{ $k }}">{{ trans('lang.' . $label) }}</label>
                                     <div class="col-7"><div style="display:flex;gap:8px">
-                                        <select class="form-control" style="flex:0 0 150px" name="{{ $k }}Type" aria-label="{{ trans('lang.' . $label) }}">
+                                        <select class="form-control" style="flex:0 0 160px;width:160px" name="{{ $k }}Type" aria-label="{{ trans('lang.' . $label) }}">
                                             <option value="">{{ trans('lang.trs_no_fee') }}</option>
                                             <option value="percentage" {{ old($k . 'Type', $f['type'] ?? '') === 'percentage' ? 'selected' : '' }}>{{ trans('lang.trs_fee_percentage') }}</option>
                                             <option value="fixed" {{ old($k . 'Type', $f['type'] ?? '') === 'fixed' ? 'selected' : '' }}>{{ trans('lang.trs_fee_fixed') }} {{ $currency }}</option>
                                         </select>
-                                        <input type="number" class="form-control" id="tc_{{ $k }}" name="{{ $k }}Value" min="0" step="0.01" value="{{ old($k . 'Value', $f['value'] ?? '') }}"></div>
+                                        <input type="number" class="form-control" style="flex:1 1 auto;min-width:0;width:auto" id="tc_{{ $k }}" name="{{ $k }}Value" min="0" step="0.01" value="{{ old($k . 'Value', $f['value'] ?? '') }}"></div>
                                         <div class="form-text text-muted">{{ trans('lang.' . $label . '_help') }}</div></div></div>
                             @endforeach
                             <div class="form-group row width-50"><label class="col-3 control-label" for="tc_validity">{{ trans('lang.trs_validity_days') }}</label>
@@ -81,7 +81,7 @@
                         </fieldset>
                         <fieldset id="tc_bank">
                             <legend>{{ trans('lang.re_wd_bank_details') }}</legend>
-                            <p class="text-muted small">{{ trans('lang.re_wd_bank_help') }} <a href="{{ route('tr.withdraw-method') }}">{{ trans('lang.re_wd_other_methods') }}</a></p>
+                            <div class="form-group row width-100"><div class="col-12"><div class="form-text text-muted" id="tc_bank_help">{{ trans('lang.re_wd_bank_help') }} <a href="{{ route('tr.withdraw-method') }}">{{ trans('lang.re_wd_other_methods') }}</a></div></div></div>
                             @foreach (['holderName' => 're_wd_holder', 'bankName' => 're_wd_bank', 'branchName' => 're_wd_branch', 'accountNumber' => 're_wd_account', 'otherDetails' => 're_wd_other'] as $k => $label)
                                 <div class="form-group row width-50"><label class="col-3 control-label" for="tc_bank_{{ $k }}">{{ trans('lang.' . $label) }}</label>
                                     <div class="col-7"><input type="text" class="form-control" id="tc_bank_{{ $k }}" name="bank[{{ $k }}]" maxlength="{{ $k === 'otherDetails' ? 300 : ($k === 'accountNumber' ? 40 : 120) }}" value="{{ old('bank.' . $k, $bank[$k] ?? '') }}"></div></div>
