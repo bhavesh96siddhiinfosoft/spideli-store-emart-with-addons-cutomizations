@@ -47,7 +47,7 @@
                         </fieldset>
                     </div></div>
                     <div class="form-group col-12 text-center btm-btn">
-                        <button type="submit" class="btn btn-primary save-form-btn"><i class="fa {{ $isNew ? 'fa-user-plus' : 'fa-save' }}"></i> {{ $isNew ? trans('lang.trs_add_operator') : trans('lang.save') }}</button>
+                        <button type="submit" class="btn btn-primary save-form-btn" id="tr_operator_submit"><i class="fa fa-save"></i> {{ $isNew ? trans('lang.save') : trans('lang.update') }}</button>
                         <a href="{{ route('tr.operators') }}" class="btn btn-default"><i class="fa fa-undo"></i> {{ trans('lang.cancel') }}</a>
                     </div>
                 </form>

@@ -76,7 +76,7 @@
                         </fieldset>
                     </div></div>
                     <div class="form-group col-12 text-center btm-btn">
-                        <button type="submit" class="btn btn-primary save-form-btn"><i class="fa fa-save"></i> {{ trans('lang.save') }}</button>
+                        <button type="submit" class="btn btn-primary save-form-btn" id="tr_route_submit"><i class="fa fa-save"></i> {{ $route ? trans('lang.update') : trans('lang.save') }}</button>
                         <a href="{{ route('tr.routes') }}" class="btn btn-default"><i class="fa fa-undo"></i> {{ trans('lang.cancel') }}</a>
                     </div>
                 </form>

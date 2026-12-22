@@ -16,8 +16,14 @@
     .tr-duration { white-space: nowrap; }
     .tr-dt-filters { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
     .tr-dt-filters select { width: auto; min-width: 170px; }
-    table.dataTable th.delete-all { white-space: nowrap; vertical-align: middle; }
-    table.dataTable th.delete-all label { max-width: none; flex: none; width: auto; padding: 0 0 0 4px; display: inline; }
+    /* the tick-box column (user, 22 Dec): the theme draws the box in the label's left padding (35px, :before at left 0), so
+       the padding stays; only the Bootstrap col-3 width is undone so "Delete all" sits on one line beside the box */
+    table.dataTable th.delete-all, table.dataTable td.delete-all { width: 1%; white-space: nowrap; vertical-align: middle; }
+    table.dataTable th.delete-all label, table.dataTable td.delete-all label { max-width: none; flex: none; width: auto; margin: 0; padding-left: 26px;
+        display: inline-block; height: 18px; line-height: 18px; vertical-align: middle; }
+    table.dataTable td.delete-all label { padding-left: 18px; }
+    table.dataTable th.delete-all label a { color: #dc3545; font-weight: 600; font-size: 14px; }
+    table.dataTable th.delete-all label a i { margin-right: 2px; }
     .tr-phone-code { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 0 10px; border: 1px solid #ced4da; border-radius: 4px; background: #e9ecef; white-space: nowrap; }
     .tr-phone-code img { width: 22px; height: 16px; object-fit: cover; border-radius: 2px; }
 </style>

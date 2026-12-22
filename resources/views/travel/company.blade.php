@@ -89,7 +89,7 @@
                         </fieldset>
                     </div></div>
                     <div class="form-group col-12 text-center btm-btn">
-                        <button type="submit" class="btn btn-primary save-form-btn"><i class="fa fa-save"></i> {{ trans('lang.save') }}</button>
+                        <button type="submit" class="btn btn-primary save-form-btn" id="tc_submit"><i class="fa fa-save"></i> {{ trans('lang.update') }}</button>
                     </div>
                 </form>
             </div>
