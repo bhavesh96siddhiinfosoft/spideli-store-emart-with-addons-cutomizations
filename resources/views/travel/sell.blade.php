@@ -46,15 +46,15 @@
                 <button type="submit" class="btn btn-primary">{{ trans('lang.trs_show') }}</button>
             </form>
             <div class="table-responsive">
-                <table class="table table-bordered mb-0" id="tr_sell_departures">
-                    <thead><tr><th>{{ trans('lang.trs_departure') }}</th><th>{{ trans('lang.trs_route') }}</th><th>{{ trans('lang.trs_seats_left') }}</th><th></th></tr></thead>
+                <table class="display table table-hover table-striped table-bordered mb-0" id="tr_sell_departures" width="100%">
+                    <thead><tr><th>{{ trans('lang.trs_departure') }}</th><th>{{ trans('lang.trs_route') }}</th><th class="no-sort">{{ trans('lang.trs_seats_left') }}</th><th class="no-sort">{{ trans('lang.actions') }}</th></tr></thead>
                     <tbody>
                     @forelse ($rows as $id => $d)
                         <tr class="{{ $dep && $dep['id'] === $id ? 'table-active' : '' }}"><td>{{ $d['date'] ?? '' }} <strong>{{ $d['time'] ?? '' }}</strong></td><td>{{ Travel::place($d['from'] ?? []) }} → {{ Travel::place($d['to'] ?? []) }}</td>
                             <td class="tr-seats">@foreach ((array)($d['classes'] ?? []) as $c)<span>{{ $c['name'] ?? '' }}: {{ Travel::classOf($d, $c['key'] ?? '')[1] }}</span>@endforeach</td>
                             <td><a href="{{ route('tr.sell', ['departure' => $id, 'from' => $from, 'to' => $to]) }}" class="btn btn-sm btn-success">{{ trans('lang.trs_sell') }}</a></td></tr>
                     @empty
-                        <tr><td colspan="4" class="text-muted">{{ trans('lang.trs_no_departures') }}</td></tr>
+                        <tr class="tr-empty"><td colspan="4" class="text-muted">{{ trans('lang.trs_no_departures') }}</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -64,6 +64,8 @@
 </div>
 @endsection
 @section('scripts')
+@include('travel._datatable')
+<script>$(function () { trDataTable('#tr_sell_departures', { order: [[0, 'asc']] }); });</script>
 <script>
     (function () {
         var max = {{ Travel::MAX_PASSENGERS }};

@@ -27,15 +27,15 @@
             <div class="row">
                 <div class="col-lg-8"><div class="card">
                     <div class="card-header"><h4 class="mb-0">{{ trans('lang.trs_rep_routes') }}</h4></div>
-                    <div class="card-body"><div class="table-responsive"><table class="table table-bordered mb-0" id="tr_rep_routes">
+                    <div class="card-body"><div class="table-responsive"><table class="display table table-hover table-striped table-bordered mb-0" id="tr_rep_routes" width="100%">
                         <thead><tr><th>{{ trans('lang.trs_route') }}</th><th class="text-right">{{ trans('lang.trs_departures') }}</th><th class="text-right">{{ trans('lang.trs_seats') }}</th><th class="text-right">{{ trans('lang.trs_seats_sold') }}</th><th class="text-right">{{ trans('lang.trs_fill_rate') }}</th><th class="text-right">{{ trans('lang.trs_departure_cancelled') }}</th></tr></thead>
                         <tbody>
                         @forelse ($report['byRoute'] as $rid => $x)
                             @php $r = $report['routes'][$rid] ?? []; $seats = (int)($x['seats'] ?? 0); @endphp
-                            <tr><td>{{ $r ? Travel::place($r['from'] ?? []) . ' → ' . Travel::place($r['to'] ?? []) : $rid }}</td><td class="text-right">{{ (int)($x['departures'] ?? 0) }}</td><td class="text-right">{{ $seats }}</td>
+                            <tr><td>{{ $r ? Travel::place($r['from'] ?? []) . ' → ' . Travel::place($r['to'] ?? []) : ($x['name'] ?? $rid) }}</td><td class="text-right">{{ (int)($x['departures'] ?? 0) }}</td><td class="text-right">{{ $seats }}</td>
                                 <td class="text-right">{{ (int)($x['sold'] ?? 0) }}</td><td class="text-right">{{ $seats ? round(($x['sold'] ?? 0) * 100 / $seats, 1) : 0 }} %</td><td class="text-right">{{ (int)($x['cancelled'] ?? 0) }}</td></tr>
                         @empty
-                            <tr><td colspan="6" class="text-muted">{{ trans('lang.trs_no_departures') }}</td></tr>
+                            <tr class="tr-empty"><td colspan="6" class="text-muted">{{ trans('lang.trs_no_departures') }}</td></tr>
                         @endforelse
                         </tbody></table></div></div>
                 </div></div>
@@ -56,4 +56,8 @@
         @endif
     </div>
 </div>
+@endsection
+@section('scripts')
+@include('travel._datatable')
+<script>$(function () { trDataTable('#tr_rep_routes', { order: [[3, 'desc']] }); });</script>
 @endsection

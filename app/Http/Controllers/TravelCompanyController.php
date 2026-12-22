@@ -260,21 +260,41 @@ class TravelCompanyController extends Controller
             report($e);
             $error = trans('lang.re_read_error');
         }
-        $defaultCode = (string)(($company['phone']['countryCode'] ?? '') ?: '+237');
-        return view('travel.operators', compact('operators', 'defaultCode', 'error'));
+        return view('travel.operators', compact('operators', 'error'));
+    }
+
+    /** The page to add an operator, or to change one (user, 22 Dec): the phone code is the region's, with its flag. */
+    public function operatorForm(Request $request, $id = null)
+    {
+        $company = $request->attributes->get('trCompany');
+        $operator = null;
+        if ($id !== null) {
+            $operator = Travel::operators($company['id'])[$id] ?? null;
+            if (!$operator) {
+                return self::back('tr.operators', [], trans('lang.trs_not_found'), false);
+            }
+            $operator['id'] = (string)$id;
+        }
+        $phone = Travel::regionPhone($company);
+        return view('travel.operator_form', compact('operator', 'phone'));
+    }
+
+    private static function operatorRules($new)
+    {
+        return [
+            'firstName' => 'required|string|max:60',
+            'lastName' => 'nullable|string|max:60',
+            'email' => 'required|email|max:160',
+            'phoneNumber' => ['required', 'string', 'max:20', 'regex:/^[0-9 ]{4,20}$/'],
+            'password' => ($new ? 'required' : 'nullable') . '|string|min:8|max:64|confirmed',
+        ];
     }
 
     public function addOperator(Request $request)
     {
         $company = $request->attributes->get('trCompany');
-        $data = $request->validate([
-            'firstName' => 'required|string|max:60',
-            'lastName' => 'nullable|string|max:60',
-            'email' => 'required|email|max:160',
-            'countryCode' => ['required', 'string', 'max:6', 'regex:/^\+?[0-9]{1,4}$/'],
-            'phoneNumber' => ['required', 'string', 'max:20', 'regex:/^[0-9 ]{4,20}$/'],
-            'password' => 'required|string|min:8|max:64|confirmed',
-        ]);
+        $data = $request->validate(self::operatorRules(true));
+        $data['countryCode'] = Travel::regionPhone($company)['code'];
         try {
             $uid = Travel::addOperator($company, $request->attributes->get('trUser')['id'], $data);
         } catch (\Throwable $e) {
@@ -285,6 +305,50 @@ class TravelCompanyController extends Controller
             return back()->withInput($request->except('password', 'password_confirmation'))->with('re_error', trans('lang.re_email_in_use'));
         }
         return self::back('tr.operators', [], trans('lang.trs_operator_added'));
+    }
+
+    public function updateOperator(Request $request, $id)
+    {
+        $company = $request->attributes->get('trCompany');
+        $op = Travel::operators($company['id'])[$id] ?? null;
+        if (!$op) {
+            return self::back('tr.operators', [], trans('lang.trs_not_found'), false);
+        }
+        $data = $request->validate(self::operatorRules(false));
+        try {
+            $r = Travel::updateOperator((string)$id, $op, $data, Travel::regionPhone($company)['code']);
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->withInput($request->except('password', 'password_confirmation'))->with('re_error', trans('lang.re_save_failed'));
+        }
+        if ($r === 'exists') {
+            return back()->withInput($request->except('password', 'password_confirmation'))->with('re_error', trans('lang.re_email_in_use'));
+        }
+        return self::back('tr.operators', [], trans('lang.trs_operator_saved'));
+    }
+
+    /** Deletes one operator or the ticked ones (ids[]): only the company's own operators. */
+    public function deleteOperators(Request $request)
+    {
+        $company = $request->attributes->get('trCompany');
+        $ids = array_values(array_filter(array_map('strval', (array)$request->input('ids', [])), function ($i) { return preg_match(RA::ID, $i); }));
+        if (!$ids) {
+            return self::back('tr.operators', [], trans('lang.trs_select_one'), false);
+        }
+        $mine = Travel::operators($company['id']);
+        $done = 0;
+        foreach (array_slice(array_unique($ids), 0, 100) as $uid) {
+            if (!isset($mine[$uid])) {
+                continue;
+            }
+            try {
+                Travel::deleteOperator($uid);
+                $done++;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+        return self::back('tr.operators', [], trans('lang.trs_operators_deleted', ['n' => $done]), $done > 0);
     }
 
     public function operatorActive(Request $request, $id)
@@ -330,7 +394,8 @@ class TravelCompanyController extends Controller
             return self::back('tr.routes', [], trans('lang.trs_not_found'), false);
         }
         $currency = RA::currencyOf((string)($company['regionId'] ?? ''));
-        return view('travel.routes.form', compact('route', 'currency'));
+        $countryIso = Travel::regionPhone($company)['iso'];
+        return view('travel.routes.form', compact('route', 'currency', 'countryIso'));
     }
 
     public function routeSave(Request $request, $id = null)
@@ -352,6 +417,59 @@ class TravelCompanyController extends Controller
         }
         $msg = trans('lang.trs_route_saved') . (Travel::approved($company) ? '' : ' ' . trans('lang.trs_route_saved_pending'));
         return self::back('tr.routes', [], $msg);
+    }
+
+    /** Puts a route on sale / off sale from the list (its departures follow, as when the form is saved). */
+    public function routeActive(Request $request, $id)
+    {
+        $company = $request->attributes->get('trCompany');
+        $route = Travel::route($company['id'], (string)$id);
+        if (!$route) {
+            return self::back('tr.routes', [], trans('lang.trs_not_found'), false);
+        }
+        $on = $request->input('active') === '1';
+        try {
+            Travel::saveRoute($company, (string)$id, ['active' => $on] + Travel::routeOwnFields($route), self::now());
+        } catch (\Throwable $e) {
+            report($e);
+            return self::back('tr.routes', [], trans('lang.re_save_failed'), false);
+        }
+        return self::back('tr.routes', [], trans($on ? 'lang.trs_route_now_on' : 'lang.trs_route_now_off'));
+    }
+
+    /** Deletes one route or the ticked ones (ids[]); a route with tickets still to honour is kept (switch it off instead). */
+    public function deleteRoutes(Request $request)
+    {
+        $company = $request->attributes->get('trCompany');
+        $ids = array_values(array_unique(array_filter(array_map('strval', (array)$request->input('ids', [])), function ($i) { return preg_match(RA::ID, $i); })));
+        if (!$ids) {
+            return self::back('tr.routes', [], trans('lang.trs_select_one'), false);
+        }
+        $done = 0;
+        $kept = [];
+        $now = self::now();
+        foreach (array_slice($ids, 0, 100) as $rid) {
+            $route = Travel::route($company['id'], $rid);
+            if (!$route) {
+                continue;
+            }
+            try {
+                $r = Travel::deleteRoute($company, $rid, $route, $now);
+            } catch (\Throwable $e) {
+                report($e);
+                $r = false;
+            }
+            if ($r === true) {
+                $done++;
+            } else {
+                $kept[] = Travel::place($route['from'] ?? []) . ' → ' . Travel::place($route['to'] ?? []) . (is_int($r) ? ' (' . trans('lang.trs_n_tickets_left', ['n' => $r]) . ')' : '');
+            }
+        }
+        if ($kept) {
+            $msg = ($done ? trans('lang.trs_routes_deleted', ['n' => $done]) . ' ' : '') . trans('lang.trs_routes_kept', ['list' => implode('; ', $kept)]);
+            return self::back('tr.routes', [], $msg, false);
+        }
+        return self::back('tr.routes', [], trans('lang.trs_routes_deleted', ['n' => $done]), $done > 0);
     }
 
     /* ------------------------------------------------------------ departures */
@@ -377,15 +495,20 @@ class TravelCompanyController extends Controller
         $s = Travel::settings((string)($company['regionId'] ?? ''));
         [$from, $to] = self::range($request, $s['zone'], 6);
         $status = in_array($request->query('status'), ['scheduled', 'cancelled', 'departed'], true) ? $request->query('status') : '';
+        $route = is_string($request->query('route')) && preg_match(RA::ID, $request->query('route')) ? $request->query('route') : '';
         $rows = [];
+        $routes = [];
         $error = null;
         try {
-            $rows = array_filter(Travel::departures($company['id'], $from, $to), function ($d) use ($status) { return $status === '' || ($d['status'] ?? '') === $status; });
+            $routes = Travel::routes($company['id']);
+            $rows = array_filter(Travel::departures($company['id'], $from, $to), function ($d) use ($status, $route) {
+                return ($status === '' || ($d['status'] ?? '') === $status) && ($route === '' || ($d['routeId'] ?? '') === $route);
+            });
         } catch (\Throwable $e) {
             report($e);
             $error = trans('lang.re_read_error');
         }
-        return view('travel.departures.index', ['rows' => $rows, 'status' => $status, 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'zone' => $s['zone'], 'error' => $error]);
+        return view('travel.departures.index', ['rows' => $rows, 'status' => $status, 'route' => $route, 'routes' => $routes, 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'zone' => $s['zone'], 'error' => $error]);
     }
 
     public function departure(Request $request, $id)

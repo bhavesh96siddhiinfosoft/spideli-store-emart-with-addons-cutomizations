@@ -288,6 +288,68 @@ class Travel
         }
     }
 
+    /**
+     * Changes an operator (user, 22 Dec): name, login e-mail, phone, and the password when one is given. The sign-in first
+     * (an e-mail used by another account gives 'exists'), then users/{uid}; the old e-mail is put back if that fails. True or 'exists'.
+     */
+    public static function updateOperator($uid, array $op, array $in, $phoneCode)
+    {
+        $email = strtolower(trim((string)$in['email']));
+        $first = trim((string)$in['firstName']);
+        $last = trim((string)($in['lastName'] ?? ''));
+        $oldEmail = strtolower((string)($op['email'] ?? ''));
+        $login = ['displayName' => trim($first . ' ' . $last)];
+        if ($email !== $oldEmail) {
+            $login['email'] = $email;
+        }
+        if ((string)($in['password'] ?? '') !== '') {
+            $login['password'] = (string)$in['password'];
+        }
+        if (RA::updateLogin($uid, $login) === 'exists') {
+            return 'exists';
+        }
+        try {
+            RA::commit([['path' => 'users/' . $uid, 'mode' => 'update', 'fields' => [
+                'firstName' => $first, 'lastName' => $last, 'email' => $email,
+                'countryCode' => '+' . ltrim((string)$phoneCode, '+'), 'phoneNumber' => preg_replace('/\s+/', '', (string)$in['phoneNumber']), 'updatedAt' => true,
+            ]]]);
+        } catch (\Throwable $e) {
+            if (isset($login['email']) && $oldEmail !== '') {
+                try {
+                    RA::updateLogin($uid, ['email' => $oldEmail]);
+                } catch (\Throwable $e2) {
+                    report($e2);
+                }
+            }
+            throw $e;
+        }
+        return true;
+    }
+
+    /** Removes an operator (user, 22 Dec): the sign-in is switched off, then deleted, then users/{uid}. Past sales keep their e-mail. */
+    public static function deleteOperator($uid)
+    {
+        RA::setLoginDisabled($uid, true);
+        RA::deleteLogin($uid);
+        RA::commit([['path' => 'users/' . $uid, 'mode' => 'delete']]);
+    }
+
+    /** The phone code of the company's region (user, 22 Dec: fixed on the operator form, with its flag): ['code' => '91', 'iso' => 'IN']. */
+    public static function regionPhone(array $company)
+    {
+        $iso = '';
+        $rid = (string)($company['regionId'] ?? '');
+        if ($rid !== '' && preg_match(RA::ID, $rid)) {
+            $cc = strtoupper((string)((RA::get('regions/' . $rid) ?: [])['countryCode'] ?? ''));
+            $iso = preg_match('/^[A-Z]{2}$/', $cc) ? $cc : '';
+        }
+        $code = $iso !== '' ? (string)(RA::phoneCodes(['r' => $iso])['r'] ?? '') : '';
+        if ($code === '') {
+            $code = ltrim((string)($company['phone']['countryCode'] ?? ''), '+');
+        }
+        return ['code' => $code, 'iso' => $iso];
+    }
+
     /* ------------------------------------------------------------ routes (T2-T5, T16) */
 
     public static function key($name)
@@ -353,8 +415,8 @@ class Travel
         if (!$times || count($times) > 24) {
             return [null, trans('lang.trs_err_times')];
         }
-        $from = ['city' => mb_substr(trim((string)($in['fromCity'] ?? '')), 0, 80), 'place' => mb_substr(trim((string)($in['fromPlace'] ?? '')), 0, 120)];
-        $to = ['city' => mb_substr(trim((string)($in['toCity'] ?? '')), 0, 80), 'place' => mb_substr(trim((string)($in['toPlace'] ?? '')), 0, 120)];
+        $from = self::placeFields($in, 'from');
+        $to = self::placeFields($in, 'to');
         if ($from['city'] === '' || $to['city'] === '') {
             return [null, trans('lang.trs_err_cities')];
         }
@@ -362,6 +424,23 @@ class Travel
         $m = is_numeric($in['durationMinutes'] ?? null) ? (int)$in['durationMinutes'] : 0;
         return [['from' => $from, 'to' => $to, 'durationMin' => max(0, min(72 * 60, $h * 60 + $m)), 'classes' => $classes, 'times' => array_values($times),
             'active' => !empty($in['active'])], ''];
+    }
+
+    /**
+     * A route's end from the form: the city, the place, and (user, 22 Dec: Google place suggestions) the place's full address
+     * and its latitude / longitude when one was chosen from the suggestions. Departures copy it (website and app).
+     */
+    public static function placeFields(array $in, $side)
+    {
+        $p = ['city' => mb_substr(trim((string)($in[$side . 'City'] ?? '')), 0, 80), 'place' => mb_substr(trim((string)($in[$side . 'Place'] ?? '')), 0, 120)];
+        $lat = $in[$side . 'Lat'] ?? null;
+        $lng = $in[$side . 'Lng'] ?? null;
+        if (is_numeric($lat) && is_numeric($lng) && abs((float)$lat) <= 90 && abs((float)$lng) <= 180 && ((float)$lat != 0 || (float)$lng != 0)) {
+            $p['address'] = mb_substr(trim((string)($in[$side . 'Address'] ?? '')), 0, 200);
+            $p['lat'] = round((float)$lat, 7);
+            $p['lng'] = round((float)$lng, 7);
+        }
+        return $p;
     }
 
     /** Saves a route (new when $id is null) and brings its departures in line with it. Returns the route id. */
@@ -377,6 +456,38 @@ class Travel
         }
         self::syncDepartures($company, $id, $fields + ['id' => $id], $now);
         return $id;
+    }
+
+    /** The fields a route is saved from (used to switch it on / off without the form). */
+    public static function routeOwnFields(array $route)
+    {
+        return array_intersect_key($route, array_flip(['from', 'to', 'durationMin', 'classes', 'times', 'active']));
+    }
+
+    /**
+     * What stops a route from being deleted (user, 22 Dec): tickets still to be honoured, i.e. booked or open tickets of the
+     * route within their validity (a coming departure, or one to rebook). Their number; 0 = the route can go.
+     */
+    public static function routeTicketsLeft($routeId, \DateTimeInterface $now)
+    {
+        return count(array_filter(RA::query('tr_bookings', ['routeId' => (string)$routeId], 5000), function ($b) use ($now) {
+            return in_array(self::state($b), ['booked', 'open'], true) && self::valid($b, $now);
+        }));
+    }
+
+    /**
+     * Deletes a route without tickets left: its coming departures (none sold) go first, as when it is switched off, then the
+     * route. Past departures and tickets stay for the history and the reports. True, or the number of tickets left.
+     */
+    public static function deleteRoute(array $company, $routeId, array $route, \DateTimeInterface $now)
+    {
+        $left = self::routeTicketsLeft($routeId, $now);
+        if ($left > 0) {
+            return $left;
+        }
+        self::syncDepartures($company, $routeId, ['active' => false] + $route, $now);
+        RA::commit([['path' => 'tr_routes/' . $routeId, 'mode' => 'delete']]);
+        return true;
     }
 
     /* ------------------------------------------------------------ departures (T5; the same plan as the admin's job) */
@@ -970,7 +1081,7 @@ class Travel
             }
             $k = (string)($d['routeId'] ?? '');
             $r = &$byRoute[$k];
-            $r = ($r ?? []) + ['departures' => 0, 'seats' => 0, 'sold' => 0, 'cancelled' => 0];
+            $r = ($r ?? []) + ['departures' => 0, 'seats' => 0, 'sold' => 0, 'cancelled' => 0, 'name' => self::place($d['from'] ?? []) . ' → ' . self::place($d['to'] ?? [])];
             $r['departures']++;
             $r['seats'] += array_sum(array_map(function ($c) { return (int)($c['seats'] ?? 0); }, (array)($d['classes'] ?? [])));
             $r['sold'] += self::soldOn($d);

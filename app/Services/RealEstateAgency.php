@@ -649,6 +649,23 @@ class RealEstateAgency
         throw new \RuntimeException('Firebase Authentication refused accounts:update (' . $r->status() . ')');
     }
 
+    /** Changes a sign-in (email, password, displayName). True, 'exists' (the e-mail is used by another account) or 'missing'; throws otherwise. */
+    public static function updateLogin($uid, array $changes)
+    {
+        $r = self::auth('accounts:update', ['localId' => (string)$uid] + $changes);
+        if ($r->successful()) {
+            return true;
+        }
+        $m = (string)$r->json('error.message');
+        if (strpos($m, 'EMAIL_EXISTS') !== false) {
+            return 'exists';
+        }
+        if (strpos($m, 'USER_NOT_FOUND') !== false) {
+            return 'missing';
+        }
+        throw new \RuntimeException('Firebase Authentication refused accounts:update (' . $r->status() . ')');
+    }
+
     public static function deleteLogin($uid)
     {
         $r = self::auth('accounts:delete', ['localId' => (string)$uid]);

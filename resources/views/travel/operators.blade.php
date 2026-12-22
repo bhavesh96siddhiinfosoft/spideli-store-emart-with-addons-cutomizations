@@ -1,71 +1,79 @@
 @extends('layouts.app')
-{{-- Spideli Travel: the company's operators (counter and boarding staff, T7 / T11). The owner adds them (the sign-in is made on
-     the server) and switches them off / on. Operators sign in with "Transport company": counter, boarding, departures, bookings. --}}
+{{-- Spideli Travel: the company's operators (counter and boarding staff, T7 / T11). The owner adds them on their own page (the
+     sign-in is made on the server), changes, switches off / on and deletes them (user, 22 Dec: a DataTable as the store's
+     other lists, with tick boxes, "Delete all" and an Actions column). Operators sign in with "Transport company". --}}
 @section('content')
 @php use App\Services\RealEstateAgency as RA; @endphp
 <div class="page-wrapper">
     @include('travel._top', ['pageTitle' => trans('lang.trs_operators')])
     <div class="container-fluid">
-        <div class="row">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header"><h4 class="mb-1">{{ trans('lang.trs_operators') }}</h4><p class="mb-0 text-muted">{{ trans('lang.trs_operators_help') }}</p></div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-bordered mb-0" id="tr_operators">
-                                <thead><tr><th>{{ trans('lang.re_name') }}</th><th>{{ trans('lang.re_login_email') }}</th><th>{{ trans('lang.phone') }}</th><th>{{ trans('lang.status') }}</th><th></th></tr></thead>
-                                <tbody>
-                                @forelse ($operators as $uid => $a)
-                                    @php $on = ($a['active'] ?? true) !== false; @endphp
-                                    <tr>
-                                        <td>{{ trim(($a['firstName'] ?? '') . ' ' . ($a['lastName'] ?? '')) }}<div class="small text-muted">{{ RA::display($a['createdAt'] ?? null) }}</div></td>
-                                        <td>{{ $a['email'] ?? '' }}</td>
-                                        <td>{{ trim(($a['countryCode'] ?? '') . ' ' . ($a['phoneNumber'] ?? '')) }}</td>
-                                        
-                                        <td><span class="badge {{ $on ? 'badge-success' : 'badge-secondary' }}">{{ $on ? trans('lang.trs_operator_active') : trans('lang.trs_operator_off_label') }}</span></td>
-                                        <td>
-                                            <form method="POST" action="{{ route('tr.operators.active', $uid) }}" class="tr-op-toggle" onsubmit="return confirm({{ json_encode($on ? trans('lang.trs_operator_off_confirm') : trans('lang.trs_operator_on_confirm')) }})">
-                                                @csrf<input type="hidden" name="active" value="{{ $on ? '0' : '1' }}">
-                                                <button type="submit" class="btn btn-sm {{ $on ? 'btn-outline-danger' : 'btn-outline-success' }}">{{ $on ? trans('lang.re_switch_off') : trans('lang.re_switch_on') }}</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="5" class="text-muted">{{ trans('lang.trs_no_operators') }}</td></tr>
-                                @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs align-items-end card-header-tabs w-100">
+                    <li class="nav-item active"><a class="nav-link" href="{{ route('tr.operators') }}"><i class="fa fa-list mr-2"></i>{{ trans('lang.trs_operators') }}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('tr.operators.create') }}" id="tr_operator_add"><i class="fa fa-plus mr-2"></i>{{ trans('lang.trs_add_operator') }}</a></li>
+                </ul>
             </div>
-            <div class="col-lg-6">
-                <div class="card">
-                    <div class="card-header"><h4 class="mb-0">{{ trans('lang.trs_add_operator') }}</h4></div>
-                    <div class="card-body">
-                        <form method="POST" action="{{ route('tr.operators.store') }}" id="tr_operator_form" autocomplete="off">
-                            @csrf
-                            <div class="form-group"><label for="ag_first">{{ trans('lang.first_name') }} <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="ag_first" name="firstName" maxlength="60" required value="{{ old('firstName') }}"></div>
-                            <div class="form-group"><label for="ag_last">{{ trans('lang.last_name') }}</label>
-                                <input type="text" class="form-control" id="ag_last" name="lastName" maxlength="60" value="{{ old('lastName') }}"></div>
-                            <div class="form-group"><label for="ag_email">{{ trans('lang.re_login_email') }} <span class="text-danger">*</span></label>
-                                <input type="email" class="form-control" id="ag_email" name="email" maxlength="160" required value="{{ old('email') }}" autocomplete="off">
-                                <div class="form-text text-muted small">{{ trans('lang.trs_operator_email_help') }}</div></div>
-                            <div class="form-group"><label for="ag_phone">{{ trans('lang.phone') }} <span class="text-danger">*</span></label>
-                                <div style="display:flex;gap:8px"><input type="text" class="form-control" style="flex:0 0 80px;width:80px" name="countryCode" maxlength="6" required value="{{ old('countryCode', $defaultCode) }}" aria-label="{{ trans('lang.reo_country_code') }}">
-                                    <input type="text" class="form-control" style="flex:1 1 auto;min-width:0" id="ag_phone" name="phoneNumber" maxlength="20" required value="{{ old('phoneNumber') }}"></div></div>
-                            <div class="form-group"><label for="ag_pass">{{ trans('lang.password') }} <span class="text-danger">*</span></label>
-                                <input type="password" class="form-control" id="ag_pass" name="password" minlength="8" maxlength="64" required autocomplete="new-password">
-                                <div class="form-text text-muted small">{{ trans('lang.trs_operator_password_help') }}</div></div>
-                            <div class="form-group"><label for="ag_pass2">{{ trans('lang.re_password_again') }} <span class="text-danger">*</span></label>
-                                <input type="password" class="form-control" id="ag_pass2" name="password_confirmation" minlength="8" maxlength="64" required autocomplete="new-password"></div>
-                            <button type="submit" class="btn btn-primary"><i class="fa fa-user-plus"></i> {{ trans('lang.trs_add_operator') }}</button>
-                        </form>
-                    </div>
+            <div class="card-body">
+                <p class="text-muted">{{ trans('lang.trs_operators_help') }}</p>
+                <div class="table-responsive m-t-10">
+                    <table class="display table table-hover table-striped table-bordered" id="tr_operators" width="100%">
+                        <thead><tr>
+                            <th class="delete-all no-sort"><input type="checkbox" class="checkbox_is_check" id="tr_operators_all"><label class="col-3 control-label" for="tr_operators_all">
+                                <a id="tr_operators_delete" class="do_not_delete" href="javascript:void(0)"><i class="mdi mdi-delete"></i> {{ trans('lang.all') }}</a></label></th>
+                            <th>{{ trans('lang.re_name') }}</th><th>{{ trans('lang.re_login_email') }}</th><th>{{ trans('lang.phone') }}</th>
+                            <th>{{ trans('lang.status') }}</th><th>{{ trans('lang.trs_added_on') }}</th><th class="no-sort">{{ trans('lang.actions') }}</th>
+                        </tr></thead>
+                        <tbody>
+                        @forelse ($operators as $uid => $a)
+                            @php $on = ($a['active'] ?? true) !== false; $name = trim(($a['firstName'] ?? '') . ' ' . ($a['lastName'] ?? '')); @endphp
+                            <tr>
+                                <td class="delete-all"><input type="checkbox" id="tr_op_{{ $uid }}" class="tr-tick checkbox_is_check" value="{{ $uid }}"><label class="col-3 control-label" for="tr_op_{{ $uid }}"></label></td>
+                                <td><a href="{{ route('tr.operators.edit', $uid) }}">{{ $name !== '' ? $name : ($a['email'] ?? '') }}</a></td>
+                                <td>{{ $a['email'] ?? '' }}</td>
+                                <td style="white-space:nowrap">{{ trim(($a['countryCode'] ?? '') . ' ' . ($a['phoneNumber'] ?? '')) }}</td>
+                                <td data-order="{{ $on ? 1 : 0 }}">
+                                    <label class="switch mb-0" data-toggle="tooltip" title="{{ $on ? trans('lang.re_switch_off') : trans('lang.re_switch_on') }}">
+                                        <input type="checkbox" class="tr-op-toggle" {{ $on ? 'checked' : '' }} data-url="{{ route('tr.operators.active', $uid) }}"
+                                            data-confirm="{{ $on ? trans('lang.trs_operator_off_confirm') : trans('lang.trs_operator_on_confirm') }}" aria-label="{{ trans('lang.status') }}">
+                                        <span class="slider round"></span></label>
+                                    <div class="small {{ $on ? 'text-success' : 'text-muted' }}">{{ $on ? trans('lang.trs_operator_active') : trans('lang.trs_operator_off_label') }}</div>
+                                </td>
+                                <td data-order="{{ RA::ts($a['createdAt'] ?? null) }}" style="white-space:nowrap">{{ RA::display($a['createdAt'] ?? null) }}</td>
+                                <td><span class="action-btn">
+                                    <a href="{{ route('tr.operators.edit', $uid) }}" data-toggle="tooltip" title="{{ trans('lang.edit') }}"><i class="fa fa-edit"></i></a>
+                                    <a href="javascript:void(0)" class="do_not_delete tr-op-delete" data-id="{{ $uid }}" data-toggle="tooltip" title="{{ trans('lang.delete') }}"><i class="fa fa-trash"></i></a>
+                                </span></td>
+                            </tr>
+                        @empty
+                            <tr class="tr-empty"><td colspan="7" class="text-muted">{{ trans('lang.trs_no_operators') }}</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
 </div>
+<form method="POST" action="{{ route('tr.operators.delete') }}" id="tr_operators_delete_form" class="d-none">@csrf</form>
+<form method="POST" action="" id="tr_operator_active_form" class="d-none">@csrf<input type="hidden" name="active" value=""></form>
+@endsection
+@section('scripts')
+@include('travel._datatable')
+<script>
+    $(function () {
+        trDataTable('#tr_operators', { order: [[5, 'desc']], tick: { all: '#tr_operators_all', link: '#tr_operators_delete', form: '#tr_operators_delete_form',
+            none: {!! json_encode(trans('lang.please_select_any_one_record')) !!}, confirm: {!! json_encode(trans('lang.trs_operators_delete_confirm')) !!} } });
+        $(document).on('click', '.tr-op-delete', function () {
+            if (confirm({!! json_encode(trans('lang.trs_operator_delete_confirm')) !!})) { trPostIds('#tr_operators_delete_form', [$(this).data('id')]); }
+        });
+        $(document).on('change', '.tr-op-toggle', function () {
+            var $c = $(this);
+            if (!confirm($c.data('confirm'))) { $c.prop('checked', !$c.prop('checked')); return; }
+            var $f = $('#tr_operator_active_form');
+            $f.attr('action', $c.data('url')).find('input[name=active]').val($c.prop('checked') ? '1' : '0');
+            $f[0].submit();
+        });
+    });
+</script>
 @endsection

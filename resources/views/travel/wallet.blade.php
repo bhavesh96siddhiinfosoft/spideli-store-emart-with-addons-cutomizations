@@ -40,19 +40,19 @@
                     <div class="card-header"><h4 class="mb-0">{{ trans('lang.re_wallet_lines') }}</h4></div>
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-bordered mb-0" id="re_wallet_lines">
+                            <table class="display table table-hover table-striped table-bordered mb-0" id="re_wallet_lines" width="100%">
                                 <thead><tr><th>{{ trans('lang.re_date') }}</th><th>{{ trans('lang.re_wallet_what') }}</th><th class="text-right">{{ trans('lang.re_wallet_amount') }}</th></tr></thead>
                                 <tbody>
                                 @forelse ($lines as $id => $l)
                                     @php $in = ($l['isTopUp'] ?? false) === true; $oid = (string)($l['order_id'] ?? ''); @endphp
                                     <tr>
-                                        <td class="small">{{ RA::display($l['date'] ?? null) }}</td>
+                                        <td class="small" data-order="{{ RA::ts($l['date'] ?? null) }}">{{ RA::display($l['date'] ?? null) }}</td>
                                         <td>{{ ['Withdrawal request' => trans('lang.re_wd_line_request'), 'Withdrawal refused: amount returned' => trans('lang.re_wd_line_refund'), 'Travel ticket sale' => trans('lang.trs_line_sale'), 'Travel departure cancelled: ticket refunded' => trans('lang.trs_line_cancelled')][(string)($l['note'] ?? '')] ?? (string)($l['note'] ?? '') }}
                                             @if (preg_match('/^TRV-[A-Z0-9]{6}$/', $oid))<a href="{{ route('tr.bookings.show', $oid) }}" class="small ml-1">{{ $oid }}</a>@endif</td>
-                                        <td class="text-right {{ $in ? 'text-success' : 'text-danger' }}">{{ $in ? '+' : '-' }} {{ RA::amount($l['amount'] ?? 0, $currency) }}</td>
+                                        <td class="text-right {{ $in ? 'text-success' : 'text-danger' }}" data-order="{{ ($in ? 1 : -1) * (float)($l['amount'] ?? 0) }}">{{ $in ? '+' : '-' }} {{ RA::amount($l['amount'] ?? 0, $currency) }}</td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="3" class="text-muted">{{ trans('lang.re_wallet_empty') }}</td></tr>
+                                    <tr class="tr-empty"><td colspan="3" class="text-muted">{{ trans('lang.re_wallet_empty') }}</td></tr>
                                 @endforelse
                                 </tbody>
                             </table>
@@ -63,20 +63,20 @@
                     <div class="card-header"><h4 class="mb-0">{{ trans('lang.re_wd_requests') }}</h4></div>
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-bordered mb-0">
+                            <table class="display table table-hover table-striped table-bordered mb-0" id="tr_withdrawals" width="100%">
                                 <thead><tr><th>{{ trans('lang.re_date') }}</th><th>{{ trans('lang.re_wd_pay_to') }}</th><th class="text-right">{{ trans('lang.re_wallet_amount') }}</th><th>{{ trans('lang.status') }}</th></tr></thead>
                                 <tbody>
                                 @forelse ($withdrawals as $wid => $w)
                                     @php $ws = in_array($w['status'] ?? '', ['pending', 'paid', 'rejected'], true) ? $w['status'] : 'pending'; @endphp
                                     <tr>
-                                        <td class="small">{{ RA::display($w['createdAt'] ?? null) }}</td>
+                                        <td class="small" data-order="{{ RA::ts($w['createdAt'] ?? null) }}">{{ RA::display($w['createdAt'] ?? null) }}</td>
                                         <td>{{ RA::WITHDRAW_LABELS[$w['method'] ?? ''] ?? '' }}</td>
                                         <td class="text-right">{{ RA::amount($w['amount'] ?? 0, $w['currency'] ?? $currency) }}</td>
                                         <td><span class="badge {{ ['pending' => 'badge-warning', 'paid' => 'badge-success', 'rejected' => 'badge-danger'][$ws] }}">{{ trans('lang.re_wd_st_' . $ws) }}</span>
                                             @if (!empty($w['adminNote']))<div class="small text-muted">{{ $w['adminNote'] }}</div>@endif</td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="4" class="text-muted">{{ trans('lang.re_wd_none') }}</td></tr>
+                                    <tr class="tr-empty"><td colspan="4" class="text-muted">{{ trans('lang.re_wd_none') }}</td></tr>
                                 @endforelse
                                 </tbody>
                             </table>
@@ -87,4 +87,8 @@
         </div>
     </div>
 </div>
+@endsection
+@section('scripts')
+@include('travel._datatable')
+<script>$(function () { trDataTable('#re_wallet_lines', { order: [[0, 'desc']] }); trDataTable('#tr_withdrawals', { order: [[0, 'desc']], pageLength: 5, options: { lengthMenu: [5, 10, 25, 50] } }); });</script>
 @endsection

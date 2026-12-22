@@ -22,15 +22,18 @@
                     <div class="row restaurant_payout_create"><div class="restaurant_payout_create-inner">
                         <fieldset>
                             <legend>{{ trans('lang.trs_route') }}</legend>
-                            <div class="form-group row width-50"><label class="col-3 control-label" for="tr_from_city">{{ trans('lang.trs_from_city') }}</label>
-                                <div class="col-7"><input type="text" class="form-control" id="tr_from_city" name="fromCity" maxlength="80" required value="{{ old('fromCity', $r['from']['city'] ?? '') }}"></div></div>
-                            <div class="form-group row width-50"><label class="col-3 control-label" for="tr_from_place">{{ trans('lang.trs_from_place') }}</label>
-                                <div class="col-7"><input type="text" class="form-control" id="tr_from_place" name="fromPlace" maxlength="120" value="{{ old('fromPlace', $r['from']['place'] ?? '') }}">
-                                    <div class="form-text text-muted">{{ trans('lang.trs_place_help') }}</div></div></div>
-                            <div class="form-group row width-50"><label class="col-3 control-label" for="tr_to_city">{{ trans('lang.trs_to_city') }}</label>
-                                <div class="col-7"><input type="text" class="form-control" id="tr_to_city" name="toCity" maxlength="80" required value="{{ old('toCity', $r['to']['city'] ?? '') }}"></div></div>
-                            <div class="form-group row width-50"><label class="col-3 control-label" for="tr_to_place">{{ trans('lang.trs_to_place') }}</label>
-                                <div class="col-7"><input type="text" class="form-control" id="tr_to_place" name="toPlace" maxlength="120" value="{{ old('toPlace', $r['to']['place'] ?? '') }}"></div></div>
+                            @foreach (['from', 'to'] as $side)
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="tr_{{ $side }}_place">{{ trans('lang.trs_' . $side . '_place') }} <span class="text-danger">*</span></label>
+                                <div class="col-7"><input type="text" class="form-control tr-place" id="tr_{{ $side }}_place" name="{{ $side }}Place" maxlength="120" required autocomplete="off"
+                                        placeholder="{{ trans('lang.trs_place_search') }}" value="{{ old($side . 'Place', $r[$side]['place'] ?? '') }}">
+                                    <input type="hidden" id="tr_{{ $side }}_lat" name="{{ $side }}Lat" value="{{ old($side . 'Lat', $r[$side]['lat'] ?? '') }}">
+                                    <input type="hidden" id="tr_{{ $side }}_lng" name="{{ $side }}Lng" value="{{ old($side . 'Lng', $r[$side]['lng'] ?? '') }}">
+                                    <input type="hidden" id="tr_{{ $side }}_address" name="{{ $side }}Address" value="{{ old($side . 'Address', $r[$side]['address'] ?? '') }}">
+                                    <div class="form-text text-muted" id="tr_{{ $side }}_address_text">{{ old($side . 'Address', $r[$side]['address'] ?? '') ?: trans('lang.trs_place_help') }}</div></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="tr_{{ $side }}_city">{{ trans('lang.trs_' . $side . '_city') }} <span class="text-danger">*</span></label>
+                                <div class="col-7"><input type="text" class="form-control" id="tr_{{ $side }}_city" name="{{ $side }}City" maxlength="80" required value="{{ old($side . 'City', $r[$side]['city'] ?? '') }}">
+                                    <div class="form-text text-muted">{{ trans('lang.trs_city_help') }}</div></div></div>
+                            @endforeach
                             <div class="form-group row width-50"><label class="col-3 control-label" for="tr_dur_h">{{ trans('lang.trs_duration') }}</label>
                                 <div class="col-7"><div style="display:flex;gap:8px;align-items:center">
                                     <input type="number" class="form-control" id="tr_dur_h" name="durationHours" min="0" max="72" value="{{ old('durationHours', intdiv($dur, 60) ?: '') }}" style="flex:0 0 90px;width:90px"> h
@@ -83,7 +86,29 @@
 </div>
 @endsection
 @section('scripts')
+@include('realestate._address_autocomplete')
 <script>
+    /* User, 22 Dec: the departure and arrival places come from Google's suggestions (the company region's country); choosing one
+       keeps its latitude / longitude and full address, and fills the city. Typed without a choice: refused while Maps works. */
+    $(function () {
+        var COUNTRY = {!! json_encode($countryIso) !!};
+        ['from', 'to'].forEach(function (side) {
+            var o = { input: '#tr_' + side + '_place', lat: '#tr_' + side + '_lat', lng: '#tr_' + side + '_lng', city: '#tr_' + side + '_city', zip: null,
+                address: '#tr_' + side + '_address', useName: true, country: function () { return COUNTRY; },
+                onPick: function () { $('#tr_' + side + '_address_text').text($('#tr_' + side + '_address').val() || ''); } };
+            reAddressAutocomplete(o);
+        });
+        $('#tr_route_form').on('submit', function (e) {
+            if (!reMapsReady) { return true; }
+            var missing = ['from', 'to'].filter(function (side) { return $.trim($('#tr_' + side + '_place').val()) !== '' && !$('#tr_' + side + '_lat').val(); });
+            if (missing.length) {
+                e.preventDefault();
+                alert({!! json_encode(trans('lang.trs_place_pick')) !!});
+                $('#tr_' + missing[0] + '_place').focus();
+                return false;
+            }
+        });
+    });
     (function () {
         var DAYS = {!! json_encode(array_combine(Travel::DAYS, array_map(function ($d) { return trans('lang.trs_day_' . $d); }, Travel::DAYS))) !!};
         var DEL = '<a href="javascript:void(0)" class="tr-row-remove text-danger"><i class="mdi mdi-delete"></i></a>';

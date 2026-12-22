@@ -21,21 +21,22 @@
         </div></div>
         <div class="card"><div class="card-body">
             <div class="table-responsive">
-                <table class="table table-bordered mb-0" id="tr_bookings">
-                    <thead><tr><th>{{ trans('lang.trs_ticket') }}</th><th>{{ trans('lang.trs_passengers') }}</th><th>{{ trans('lang.trs_departure') }}</th><th>{{ trans('lang.trs_channel') }}</th><th class="text-right">{{ trans('lang.re_wallet_amount') }}</th><th>{{ trans('lang.status') }}</th></tr></thead>
+                <table class="display table table-hover table-striped table-bordered mb-0" id="tr_bookings" width="100%">
+                    <thead><tr><th>{{ trans('lang.trs_ticket') }}</th><th>{{ trans('lang.trs_passengers') }}</th><th>{{ trans('lang.trs_departure') }}</th><th>{{ trans('lang.trs_channel') }}</th><th class="text-right">{{ trans('lang.re_wallet_amount') }}</th><th>{{ trans('lang.status') }}</th><th class="no-sort">{{ trans('lang.actions') }}</th></tr></thead>
                     <tbody>
                     @forelse ($rows as $code => $b)
                         @php $bs = Travel::state($b); $ch = in_array($b['channel'] ?? '', ['app', 'website', 'counter'], true) ? $b['channel'] : 'app'; @endphp
                         <tr>
-                            <td><a href="{{ route('tr.bookings.show', $code) }}"><strong>{{ $code }}</strong></a><div class="small text-muted">{{ RA::display($b['createdAt'] ?? null) }}</div></td>
+                            <td data-order="{{ RA::ts($b['createdAt'] ?? null) }}"><a href="{{ route('tr.bookings.show', $code) }}"><strong>{{ $code }}</strong></a><div class="small text-muted">{{ RA::display($b['createdAt'] ?? null) }}</div></td>
                             <td>@foreach ((array)($b['passengers'] ?? []) as $p)<div>{{ $p['number'] ?? '' }}. {{ $p['name'] ?? '' }}</div>@endforeach</td>
                             <td>{{ $b['departureDate'] ?? '' }} {{ $b['departureTime'] ?? '' }}<div class="small text-muted">{{ Travel::place($b['from'] ?? []) }} → {{ Travel::place($b['to'] ?? []) }}</div></td>
                             <td>{{ trans('lang.trs_channel_' . $ch) }}</td>
-                            <td class="text-right">{{ RA::amount($b['amount'] ?? 0, $b['currency'] ?? '') }}</td>
+                            <td class="text-right" data-order="{{ (float)($b['amount'] ?? 0) }}">{{ RA::amount($b['amount'] ?? 0, $b['currency'] ?? '') }}</td>
                             <td><span class="badge {{ Travel::badge($bs) }}">{{ trans('lang.trs_booking_' . $bs) }}</span></td>
+                            <td><span class="action-btn"><a href="{{ route('tr.bookings.show', $code) }}" data-toggle="tooltip" title="{{ trans('lang.trs_view_ticket') }}"><i class="mdi mdi-eye"></i></a></span></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-muted">{{ trans('lang.trs_no_bookings') }}</td></tr>
+                        <tr class="tr-empty"><td colspan="7" class="text-muted">{{ trans('lang.trs_no_bookings') }}</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -43,4 +44,8 @@
         </div></div>
     </div>
 </div>
+@endsection
+@section('scripts')
+@include('travel._datatable')
+<script>$(function () { trDataTable('#tr_bookings', { order: [[0, 'desc']], pageLength: 25 }); });</script>
 @endsection

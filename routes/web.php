@@ -112,10 +112,16 @@ Route::middleware(['auth', 'travel:owner'])->prefix('travel')->name('tr.')->grou
     Route::post('/documents/{docId}', [App\Http\Controllers\TravelCompanyController::class, 'saveDocument'])->where('docId', '[A-Za-z0-9_-]{1,128}')->name('documents.save');
     Route::get('/operators', [App\Http\Controllers\TravelCompanyController::class, 'operators'])->name('operators');
     Route::post('/operators', [App\Http\Controllers\TravelCompanyController::class, 'addOperator'])->middleware('throttle:20,1')->name('operators.store');
+    Route::get('/operators/new', [App\Http\Controllers\TravelCompanyController::class, 'operatorForm'])->name('operators.create');
+    Route::post('/operators/delete', [App\Http\Controllers\TravelCompanyController::class, 'deleteOperators'])->middleware('throttle:20,1')->name('operators.delete');
+    Route::get('/operators/{id}', [App\Http\Controllers\TravelCompanyController::class, 'operatorForm'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('operators.edit');
+    Route::post('/operators/{id}', [App\Http\Controllers\TravelCompanyController::class, 'updateOperator'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:20,1')->name('operators.update');
     Route::post('/operators/{id}/active', [App\Http\Controllers\TravelCompanyController::class, 'operatorActive'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('operators.active');
     Route::get('/routes', [App\Http\Controllers\TravelCompanyController::class, 'routes'])->name('routes');
     Route::get('/routes/new', [App\Http\Controllers\TravelCompanyController::class, 'routeForm'])->name('routes.create');
     Route::post('/routes', [App\Http\Controllers\TravelCompanyController::class, 'routeSave'])->middleware('throttle:30,1')->name('routes.store');
+    Route::post('/routes/delete', [App\Http\Controllers\TravelCompanyController::class, 'deleteRoutes'])->middleware('throttle:20,1')->name('routes.delete');
+    Route::post('/routes/{id}/active', [App\Http\Controllers\TravelCompanyController::class, 'routeActive'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('routes.active');
     Route::get('/routes/{id}', [App\Http\Controllers\TravelCompanyController::class, 'routeForm'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('routes.edit');
     Route::post('/routes/{id}', [App\Http\Controllers\TravelCompanyController::class, 'routeSave'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('routes.update');
     Route::post('/departures/{id}/cancel', [App\Http\Controllers\TravelCompanyController::class, 'cancelDeparture'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:20,1')->name('departures.cancel');
