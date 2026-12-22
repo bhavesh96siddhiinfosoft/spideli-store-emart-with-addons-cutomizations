@@ -2624,7 +2624,7 @@ return [
     'trs_no_bookings' => 'No ticket.',
     'trs_passengers' => 'Passengers',
     'trs_booked_on' => 'Bought on',
-    'trs_valid_until' => 'Valid until',
+    'trs_valid_until' => 'Changes and rebooking until',
     'trs_paid_at_counter' => 'paid at the counter',
     'trs_boarded_at' => 'Boarded',
     'trs_refunded' => 'Refunded',

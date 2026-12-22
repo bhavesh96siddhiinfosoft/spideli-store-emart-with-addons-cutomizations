@@ -2616,7 +2616,7 @@ return [
     'trs_no_bookings' => 'لا توجد تذاكر.',
     'trs_passengers' => 'الركاب',
     'trs_booked_on' => 'تاريخ الشراء',
-    'trs_valid_until' => 'صالحة حتى',
+    'trs_valid_until' => 'التعديل أو إعادة الحجز حتى',
     'trs_paid_at_counter' => 'مدفوعة عند الشباك',
     'trs_boarded_at' => 'الصعود',
     'trs_refunded' => 'المسترد',
