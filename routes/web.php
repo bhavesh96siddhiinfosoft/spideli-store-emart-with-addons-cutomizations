@@ -109,7 +109,7 @@ Route::middleware(['auth', 'travel:owner'])->prefix('travel')->name('tr.')->grou
     Route::get('/company', [App\Http\Controllers\TravelCompanyController::class, 'company'])->name('company');
     Route::post('/company', [App\Http\Controllers\TravelCompanyController::class, 'saveCompany'])->name('company.save');
     Route::get('/documents', [App\Http\Controllers\TravelCompanyController::class, 'documents'])->name('documents');
-    Route::post('/documents/{key}', [App\Http\Controllers\TravelCompanyController::class, 'saveDocument'])->where('key', '[a-z0-9_]{1,60}')->name('documents.save');
+    Route::post('/documents/{docId}', [App\Http\Controllers\TravelCompanyController::class, 'saveDocument'])->where('docId', '[A-Za-z0-9_-]{1,128}')->name('documents.save');
     Route::get('/operators', [App\Http\Controllers\TravelCompanyController::class, 'operators'])->name('operators');
     Route::post('/operators', [App\Http\Controllers\TravelCompanyController::class, 'addOperator'])->middleware('throttle:20,1')->name('operators.store');
     Route::post('/operators/{id}/active', [App\Http\Controllers\TravelCompanyController::class, 'operatorActive'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('operators.active');

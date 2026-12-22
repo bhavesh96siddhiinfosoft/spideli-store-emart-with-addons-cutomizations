@@ -32,6 +32,9 @@ class Travel
     const BOOKING_STATUSES = ['booked', 'boarded', 'open', 'expired', 'refunded'];
     const MAX_PASSENGERS = 10;
     const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    /** The companies' documents: Document Management type "travel"; all approved = users.travelDocumentVerify (user, 22 Dec). */
+    const DOC_TYPE = 'travel';
+    const VERIFY_FIELD = 'travelDocumentVerify';
 
     /* ------------------------------------------------------------ the company of the signed-in user */
 
@@ -83,21 +86,11 @@ class Travel
 
     public static function clean(array $s, $countryCode = '')
     {
-        $docs = [['key' => 'business_registration', 'name' => 'Business registration', 'required' => true], ['key' => 'transport_licence', 'name' => 'Transport licence', 'required' => true]];
-        if (is_array($s['companyDocuments'] ?? null)) {
-            $docs = [];
-            foreach ($s['companyDocuments'] as $row) {
-                if (is_array($row) && trim((string)($row['name'] ?? '')) !== '' && preg_match('/^[a-z0-9_]{1,60}$/', (string)($row['key'] ?? ''))) {
-                    $docs[] = ['key' => $row['key'], 'name' => trim((string)$row['name']), 'required' => ($row['required'] ?? true) !== false];
-                }
-            }
-        }
         $c = is_array($s['commission'] ?? null) ? $s['commission'] : [];
         $tz = is_string($s['timezone'] ?? null) && in_array($s['timezone'], \DateTimeZone::listIdentifiers(), true) ? $s['timezone'] : '';
         return [
             'commission' => in_array($c['type'] ?? '', self::FEE_TYPES, true) && is_numeric($c['commission'] ?? null) && $c['commission'] >= 0
                 ? ['type' => $c['type'], 'commission' => RA::num($c['commission'])] : ['type' => 'percentage', 'commission' => 0],
-            'companyDocuments' => $docs,
             'departuresAheadDays' => is_numeric($s['departuresAheadDays'] ?? null) ? max(1, min(180, (int)$s['departuresAheadDays'])) : 60,
             'validityDays' => is_numeric($s['validityDays'] ?? null) ? max(1, min(730, (int)$s['validityDays'])) : 90,
             'minWithdrawal' => is_numeric($s['minWithdrawal'] ?? null) && (float)$s['minWithdrawal'] > 0 ? RA::num($s['minWithdrawal']) : null,
@@ -191,19 +184,32 @@ class Travel
 
     /* ------------------------------------------------------------ company, documents */
 
-    public static function sendDocument(array $company, $key, $name, $url, $uid)
+    /** Document Management documents of type "travel" (user, 22 Dec), enabled: [id => [title, frontSide, backSide]]. */
+    public static function documentsAsked()
     {
-        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $fields = [
-            'documents.' . $key => ['name' => $name, 'url' => $url, 'status' => 'pending', 'reason' => '', 'uploadedBy' => 'company:' . $uid,
-                'uploadedAt' => $now, 'reviewedAt' => null, 'reviewedBy' => ''],
-            'updatedAt' => true,
-        ];
-        if (($company['verification']['status'] ?? '') === 'approved') {   // a new document takes the approval back (as the admin)
-            $fields['verification'] = ['status' => 'pending', 'reason' => '', 'at' => $now, 'by' => 'company:' . $uid];
-            $fields['isDocumentVerify'] = false;
+        return RA::ownerDocumentsAsked(self::DOC_TYPE);
+    }
+
+    /** Where the company's documents stand (documents_verify/{owner}): [rows => [id, title, frontSide, backSide, status, images], complete]. */
+    public static function documents(array $company)
+    {
+        $owner = self::ownerUid($company);
+        return $owner !== '' ? RA::ownerDocuments($owner, self::documentsAsked()) : ['rows' => [], 'complete' => false];
+    }
+
+    /**
+     * The company sends (or replaces) one document as the apps do (documents_verify/{owner}, status "uploaded"; the owner's
+     * travelDocumentVerify false); the admin checks it on the shared review page. A company already approved goes back to
+     * "to check" (as before: a new document takes the approval back).
+     */
+    public static function sendDocument(array $company, $docId, $front, $back, $uid)
+    {
+        RA::sendOwnerDocument(self::ownerUid($company), (string)$docId, (string)$front, (string)$back, self::DOC_TYPE, self::VERIFY_FIELD);
+        if (($company['verification']['status'] ?? '') === 'approved') {
+            RA::commit([['path' => 'tr_companies/' . $company['id'], 'mode' => 'update', 'fields' => [
+                'verification' => ['status' => 'pending', 'reason' => '', 'at' => new \DateTimeImmutable('now', new \DateTimeZone('UTC')), 'by' => 'company:' . $uid],
+                'isDocumentVerify' => false, 'updatedAt' => true]]]);
         }
-        RA::commit([['path' => 'tr_companies/' . $company['id'], 'mode' => 'update', 'fields' => $fields]]);
     }
 
     /** The company's details, fees and validity (T13), and the owner's bank details (withdrawals). */

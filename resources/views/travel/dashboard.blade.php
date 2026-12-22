@@ -48,7 +48,7 @@
                         <div class="card-header"><h4 class="mb-0">{{ trans('lang.re_documents') }}</h4></div>
                         <div class="card-body">
                             <ul class="list-unstyled mb-2">
-                                @foreach ($docs['rows'] as $d)<li class="mb-1">{{ $d['name'] }}@if ($d['required'])<span class="text-danger">*</span>@endif <span class="badge {{ Travel::badge($d['status']) }}">{{ trans('lang.re_doc_' . $d['status']) }}</span></li>@endforeach
+                                @forelse ($docs['rows'] as $d)<li class="mb-1">{{ $d['title'] }} <span class="badge {{ Travel::badge(['missing' => 'missing', 'uploaded' => 'pending', 'approved' => 'approved', 'rejected' => 'refused'][$d['status']] ?? 'missing') }}">{{ trans('lang.reo_doc_' . $d['status']) }}</span></li>@empty<li class="text-muted small">{{ trans('lang.re_no_docs_asked') }}</li>@endforelse
                             </ul>
                             <a href="{{ route('tr.documents') }}">{{ trans('lang.trs_send_documents') }}</a>
                         </div>

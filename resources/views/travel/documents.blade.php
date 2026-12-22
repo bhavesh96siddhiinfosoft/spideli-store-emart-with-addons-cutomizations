@@ -1,6 +1,7 @@
 @extends('layouts.app')
-{{-- Spideli Travel: the documents the company's region asks for (Travel settings); each file goes to Firebase Storage, then the
-     admin approves or refuses it (Travel > Transport companies). Sending a new one takes an approval back. --}}
+{{-- Spideli Travel: the company's documents, made in Document Management ("Document for" = Transport company, user 22 Dec), sent
+     as the apps send theirs (documents_verify/{owner}); Spideli checks them (Travel > Transport companies > Verify documents).
+     Sending a new one takes an approval back. --}}
 @section('content')
 @php use App\Services\RealEstateAgency as RA; @endphp
 <div class="page-wrapper">
@@ -11,19 +12,28 @@
             <div class="card-body">
                 <div class="table-responsive">
                     <table class="table table-bordered mb-0" id="tr_docs">
-                        <thead><tr><th>{{ trans('lang.re_document') }}</th><th>{{ trans('lang.status') }}</th><th>{{ trans('lang.re_file') }}</th><th style="width:320px">{{ trans('lang.re_send_file') }}</th></tr></thead>
+                        <thead><tr><th>{{ trans('lang.re_document') }}</th><th>{{ trans('lang.status') }}</th><th>{{ trans('lang.re_file') }}</th><th style="width:340px">{{ trans('lang.reo_send_images') }}</th></tr></thead>
                         <tbody>
                         @forelse ($docs['rows'] as $d)
                             <tr>
-                                <td>{{ $d['name'] }}@if ($d['required']) <span class="text-danger">*</span>@endif</td>
-                                <td><span class="badge {{ \App\Services\Travel::badge($d['status']) }}">{{ trans('lang.re_doc_' . $d['status']) }}</span>
-                                    @if ($d['status'] === 'refused' && $d['reason'] !== '')<div class="text-danger small">{{ $d['reason'] }}</div>@endif
-                                    @if ($d['uploadedAt'])<div class="text-muted small">{{ RA::display($d['uploadedAt']) }}</div>@endif</td>
-                                <td>@if ($d['url'] !== '')<a href="{{ $d['url'] }}" target="_blank" rel="noopener">{{ trans('lang.view') }}</a>@endif</td>
+                                <td>{{ $d['title'] }} <span class="text-danger">*</span></td>
+                                <td><span class="badge {{ RA::badge($d['status'] === 'rejected' ? 'refused' : ($d['status'] === 'uploaded' ? 'pending' : $d['status'])) }}">{{ trans('lang.reo_doc_' . $d['status']) }}</span></td>
                                 <td>
-                                    <form method="POST" action="{{ route('tr.documents.save', $d['key']) }}" class="re-doc-form">
-                                        @csrf<input type="hidden" name="url" value="">
-                                        <input type="file" class="form-control form-control-sm mb-1" accept="image/*,application/pdf" data-key="{{ $d['key'] }}">
+                                    @if ($d['frontImage'] !== '')<a href="{{ $d['frontImage'] }}" target="_blank" rel="noopener">{{ trans('lang.reo_front') }}</a>@endif
+                                    @if ($d['backImage'] !== '')<a href="{{ $d['backImage'] }}" target="_blank" rel="noopener" class="ml-2">{{ trans('lang.reo_back') }}</a>@endif
+                                </td>
+                                <td>
+                                    <form method="POST" action="{{ route('tr.documents.save', $d['id']) }}" class="reo-doc-form">
+                                        @csrf<input type="hidden" name="frontImage" value=""><input type="hidden" name="backImage" value="">
+                                        @if ($d['frontSide'])
+                                            <label class="small mb-0">{{ trans('lang.reo_front') }}</label>
+                                            <input type="file" class="form-control form-control-sm mb-1" accept="image/*" data-side="frontImage">
+                                        @endif
+                                        @if ($d['backSide'])
+                                            <label class="small mb-0">{{ trans('lang.reo_back') }}</label>
+                                            <input type="file" class="form-control form-control-sm mb-1" accept="image/*" data-side="backImage">
+                                        @endif
+                                        <button type="button" class="btn btn-sm btn-primary reo-doc-send" data-doc="{{ $d['id'] }}">{{ trans('lang.reo_send') }}</button>
                                         <div class="small text-muted re-upload-state"></div>
                                     </form>
                                 </td>
@@ -41,20 +51,28 @@
 @endsection
 @section('scripts')
 <script>
-    /* A chosen file is uploaded to Firebase Storage (private folder of the company), then its link is sent. */
-    $(document).on('change', '.re-doc-form input[type=file]', async function () {
-        var f = this.files && this.files[0];
+    /* The chosen images go to Firebase Storage (the company's private folder), then their links are sent. */
+    $(document).on('click', '.reo-doc-send', async function () {
         var $form = $(this).closest('form');
         var $st = $form.find('.re-upload-state');
-        if (!f) { return; }
-        if (!/^(image\/|application\/pdf$)/.test(f.type) || f.size > 10 * 1024 * 1024) { $st.text({!! json_encode(trans('lang.re_upload_doc_only')) !!}); return; }
+        var $btn = $(this);
+        var files = $form.find('input[type=file]').toArray().filter(function (i) { return i.files && i.files[0]; });
+        if (!files.length) { $st.text({!! json_encode(trans('lang.reo_choose_image')) !!}); return; }
+        for (var k = 0; k < files.length; k++) {
+            var f = files[k].files[0];
+            if (!/^image\//.test(f.type) || f.size > 10 * 1024 * 1024) { $st.text({!! json_encode(trans('lang.reo_upload_image_only')) !!}); return; }
+        }
+        $btn.prop('disabled', true);
         $st.text({!! json_encode(trans('lang.re_uploading')) !!});
         try {
-            var ref = firebase.storage().ref('travel_private/{{ $trCompany['id'] }}/' + $(this).data('key') + '_' + Date.now() + '_' + f.name.replace(/[^A-Za-z0-9._-]/g, '_'));
-            var snap = await ref.put(f, { contentType: f.type });
-            $form.find('input[name=url]').val(await snap.ref.getDownloadURL());
+            for (var j = 0; j < files.length; j++) {
+                var file = files[j].files[0], side = $(files[j]).data('side');
+                var ref = firebase.storage().ref('travel_private/{{ $trCompany['id'] }}/' + $btn.data('doc') + '_' + side + '_' + Date.now() + '_' + file.name.replace(/[^A-Za-z0-9._-]/g, '_'));
+                var snap = await ref.put(file, { contentType: file.type });
+                $form.find('input[name=' + side + ']').val(await snap.ref.getDownloadURL());
+            }
             $form.trigger('submit');
-        } catch (e) { $st.text({!! json_encode(trans('lang.re_upload_failed')) !!}); }
+        } catch (e) { $btn.prop('disabled', false); $st.text({!! json_encode(trans('lang.re_upload_failed')) !!}); }
     });
 </script>
 @endsection

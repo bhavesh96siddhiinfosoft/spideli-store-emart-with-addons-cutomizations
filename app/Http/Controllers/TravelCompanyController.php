@@ -102,7 +102,7 @@ class TravelCompanyController extends Controller
         $currency = '';
         try {
             $s = Travel::settings((string)($company['regionId'] ?? ''));
-            $docs = RA::documents($company, $s['companyDocuments']);
+            $docs = Travel::documents($company);   // Document Management, type "travel" (user, 22 Dec)
             $currency = RA::currencyOf((string)($company['regionId'] ?? ''));
             $c['routes'] = count(array_filter(Travel::routes($company['id']), function ($r) { return ($r['active'] ?? false) === true; }));
             $zone = new \DateTimeZone($s['zone']);
@@ -212,7 +212,7 @@ class TravelCompanyController extends Controller
         $error = null;
         $docs = ['rows' => [], 'complete' => false];
         try {
-            $docs = RA::documents($company, Travel::settings((string)($company['regionId'] ?? ''))['companyDocuments']);
+            $docs = Travel::documents($company);
         } catch (\Throwable $e) {
             report($e);
             $error = trans('lang.re_read_error');
@@ -220,19 +220,26 @@ class TravelCompanyController extends Controller
         return view('travel.documents', compact('docs', 'error'));
     }
 
-    public function saveDocument(Request $request, $key)
+    /** One document sent: its images are in Firebase Storage, their https links come here (front and / or back). */
+    public function saveDocument(Request $request, $docId)
     {
         $company = $request->attributes->get('trCompany');
-        $url = (string)$request->input('url');
-        if (!preg_match('#^https://firebasestorage\.googleapis\.com/#', $url) || strlen($url) > 1000) {
-            return self::back('tr.documents', [], trans('lang.re_doc_bad_link'), false);
+        $front = (string)$request->input('frontImage', '');
+        $back = (string)$request->input('backImage', '');
+        foreach ([$front, $back] as $url) {
+            if ($url !== '' && (!preg_match('#^https://firebasestorage\.googleapis\.com/#', $url) || strlen($url) > 1000)) {
+                return self::back('tr.documents', [], trans('lang.re_doc_bad_link'), false);
+            }
         }
         try {
-            $asked = array_column(Travel::settings((string)($company['regionId'] ?? ''))['companyDocuments'], 'name', 'key');
-            if (!isset($asked[$key])) {
+            $doc = Travel::documentsAsked()[$docId] ?? null;
+            if (!$doc) {
                 return self::back('tr.documents', [], trans('lang.re_doc_unknown'), false);
             }
-            Travel::sendDocument($company, (string)$key, $asked[$key], $url, $request->attributes->get('trUser')['id']);
+            if (($front === '' || !$doc['frontSide']) && ($back === '' || !$doc['backSide'])) {
+                return self::back('tr.documents', [], trans('lang.re_doc_bad_link'), false);
+            }
+            Travel::sendDocument($company, (string)$docId, $doc['frontSide'] ? $front : '', $doc['backSide'] ? $back : '', $request->attributes->get('trUser')['id']);
         } catch (\Throwable $e) {
             report($e);
             return self::back('tr.documents', [], trans('lang.re_save_failed'), false);

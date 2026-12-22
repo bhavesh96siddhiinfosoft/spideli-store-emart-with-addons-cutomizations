@@ -2532,7 +2532,7 @@ return [
     'trs_validity_days' => 'Ticket validity (days)',
     'trs_validity_help' => 'Counted from the day the ticket is bought. Blank: :n days (Spideli\'s default for your region).',
     'trs_percent_max' => 'A percentage cannot be over 100.',
-    'trs_documents_help' => 'The documents Spideli asks of transport companies in your region. The admin checks each one; your company is approved when every required one (*) is approved. Sending a new file puts it back to check.',
+    'trs_documents_help' => 'The documents Spideli asks of transport companies. Send each one (front and back when asked); Spideli checks them, and your company is approved once every one is approved. Sending a new image puts it back to check.',
     'trs_operators_help' => 'Your counter and boarding staff. They sign in with "Transport company": counter, boarding, departures and tickets (not your routes, wallet or company).',
     'trs_add_operator' => 'Add an operator',
     'trs_no_operators' => 'No operator yet.',

@@ -901,11 +901,12 @@ class RealEstateAgency
             'zipCode' => trim((string)($in['zipCode'] ?? '')), 'location' => self::location($in)];
     }
 
-    /** The owner documents of Document Management (type "owner", enabled), by title: [id => [title, frontSide, backSide]]. */
-    public static function ownerDocumentsAsked()
+    /** The owner documents of Document Management (type "owner", enabled), by title: [id => [title, frontSide, backSide]].
+     *  $type: another Document Management type (Travel's transport companies: "travel", 22 Dec). */
+    public static function ownerDocumentsAsked($type = 'owner')
     {
         $out = [];
-        foreach (self::query('documents', ['type' => 'owner'], 100) as $id => $d) {
+        foreach (self::query('documents', ['type' => (string)$type], 100) as $id => $d) {
             if (($d['enable'] ?? false) === true && trim((string)($d['title'] ?? '')) !== '') {
                 $front = ($d['frontSide'] ?? false) === true;
                 $back = ($d['backSide'] ?? false) === true;
@@ -947,7 +948,7 @@ class RealEstateAgency
      * becomes "uploaded" with the new images (a side not sent keeps its image), and the owner waits for the admin again
      * (isDocumentVerify false, as the admin's own check would set it).
      */
-    public static function sendOwnerDocument($uid, $docId, $front, $back)
+    public static function sendOwnerDocument($uid, $docId, $front, $back, $type = 'owner', $verifyField = 'isDocumentVerify')
     {
         $cur = self::get('documents_verify/' . $uid);
         $list = array_values(array_filter((array)($cur['documents'] ?? []), 'is_array'));
@@ -974,11 +975,11 @@ class RealEstateAgency
         }
         $fields = ['id' => $uid, 'documents' => $list];
         if (!$cur) {
-            $fields['type'] = 'owner';
+            $fields['type'] = (string)$type;
         }
         self::commit([
             ['path' => 'documents_verify/' . $uid, 'mode' => 'merge', 'fields' => $fields],
-            ['path' => 'users/' . $uid, 'mode' => 'update', 'fields' => ['isDocumentVerify' => false]],
+            ['path' => 'users/' . $uid, 'mode' => 'update', 'fields' => [(string)$verifyField => false]],   // Travel: travelDocumentVerify
         ]);
     }
 
