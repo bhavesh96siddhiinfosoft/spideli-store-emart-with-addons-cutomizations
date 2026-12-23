@@ -2719,6 +2719,7 @@ return [
     'trs_place_search' => 'Search a place (Google suggestions)',
     'trs_city_help' => 'Filled from the place you choose; travellers search by this city.',
     'trs_place_pick' => 'Choose the departure and arrival places from Google\'s suggestions.',
+    'adv_pay_marked_by_admin' => 'Marked paid by Spideli',
 ];
 ?>
 

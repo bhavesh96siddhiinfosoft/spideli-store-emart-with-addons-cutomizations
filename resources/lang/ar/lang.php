@@ -2711,6 +2711,7 @@ return [
     'trs_place_search' => 'ابحث عن مكان (اقتراحات Google)',
     'trs_city_help' => 'تُملأ من المكان المختار؛ يبحث المسافرون بهذه المدينة.',
     'trs_place_pick' => 'اختر مكاني الانطلاق والوصول من اقتراحات Google.',
+    'adv_pay_marked_by_admin' => 'حدّدته Spideli كمدفوع',
 ];
 ?>
 

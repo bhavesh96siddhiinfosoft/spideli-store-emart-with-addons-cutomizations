@@ -175,7 +175,10 @@
             var ended = data.endDate && data.endDate.toDate && data.endDate.toDate().getTime() < Date.now();
             if (data.paymentStatus === true) {
                 var p = data.payment || null;
-                if (p && p.amount != null) {
+                if (p && p.method === 'manual') {   // marked paid by the admin (paid outside Spideli)
+                    $box.append($('<span class="text-muted">').text(@json(trans('lang.adv_pay_marked_by_admin')) + ' · ' + p.amount + ' ' + (p.currency || '')));
+                    $('.adv-pay-row').removeClass('d-none');
+                } else if (p && p.amount != null) {
                     $box.append($('<span class="text-muted">').text(@json(trans('lang.adv_pay_paid_online')) + ' ' + p.amount + ' ' + (p.currency || '') +
                         ' (' + p.days + ' × ' + p.pricePerDay + ') · ' + (p.methodLabel || p.method || '')));
                     $('.adv-pay-row').removeClass('d-none');

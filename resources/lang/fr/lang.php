@@ -2657,4 +2657,5 @@ Ratio d’image : 2:1',
     'trs_place_search' => 'Chercher un lieu (suggestions Google)',
     'trs_city_help' => 'Rempli depuis le lieu choisi ; les voyageurs cherchent par cette ville.',
     'trs_place_pick' => 'Choisissez les lieux de départ et d\'arrivée dans les suggestions de Google.',
+    'adv_pay_marked_by_admin' => 'Marqué payé par Spideli',
 ];
