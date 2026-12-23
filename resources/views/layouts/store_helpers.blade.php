@@ -180,6 +180,40 @@
                 };
             }
 
+            /* Resolves once the page has its currency (its own storeCurrencyRef() handler has run), after 5 s at most: awaited
+             * by the plan pages, which could otherwise write a price before its symbol was known. */
+            function storeCurrencyReady() {
+                return Promise.race([getStoreCurrency(), new Promise(function (resolve) { setTimeout(resolve, 5000); })])
+                    .then(function () { return new Promise(function (resolve) { setTimeout(resolve, 0); }); });
+            }
+
+            /* Spideli's own plans by region (user, 23 Dec), the same rule as the website and the provider panel: `regionIds`
+             * (set in the admin) empty or absent = sold everywhere; an unknown region shows every plan rather than none. */
+            function planSoldInRegion(plan, regionId) {
+                const ids = plan && Array.isArray(plan.regionIds) ? plan.regionIds.filter(Boolean) : [];
+
+                return ids.length === 0 || !regionId || ids.indexOf(regionId) !== -1;
+            }
+
+            /* The region plans are offered for: the store being worked on, else (no store yet) the account's own. '' = unknown. */
+            async function resolvePlanRegionId() {
+                const ownerUserId = "{{ $vendorUserId ?? '' }}";
+
+                try {
+                    const store = await resolveCurrentStore(ownerUserId);
+                    if (store && store.regionId) {
+                        return store.regionId;
+                    }
+                    const user = await firebase.firestore().collection('users').doc(ownerUserId).get();
+
+                    return user.exists ? (user.data().regionId || '') : '';
+                } catch (err) {
+                    console.error("Error resolving the plan region:", err);
+
+                    return '';
+                }
+            }
+
             /* The id alone, for the many screens that only need it to filter by. */
             async function resolveCurrentStoreId(ownerUserId) {
                 const store = await resolveCurrentStore(ownerUserId);

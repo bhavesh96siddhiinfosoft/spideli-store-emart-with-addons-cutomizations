@@ -469,7 +469,12 @@
         
         var planRef = database.collection('subscription_plans').where('id', '==', planId);
         planRef.get().then(async function(snapshot) {
+            await storeCurrencyReady();
             planData = snapshot.docs[0].data();
+            if (!planSoldInRegion(planData, await resolvePlanRegionId())) {
+                window.location.href = "{{ route('subscription-plan.show') }}";   // opened by its link: not sold in this region
+                return;
+            }
             if(planData.expiryDay!='-1') {
             var currentDate = new Date();
             currentDate.setDate(currentDate.getDate() + parseInt(planData.expiryDay));
@@ -958,6 +963,7 @@
                     $("#wallet").attr('disabled', false);
                     $("#user_wallet_amount").val(wallet_amount);
                 }
+                await storeCurrencyReady();
                 var wallet_balance = 0;
                 if (currencyAtRight) {
                     wallet_balance = parseFloat(wallet_amount).toFixed(decimal_degits) + "" +
