@@ -47,6 +47,17 @@ class WithdrawMethodController extends Controller
         return $this->create()->with(['wmIndex' => 'tr.withdraw-method', 'wmCreate' => 'tr.withdraw-method.create']);
     }
 
+    /** The same pages for a rental company's owner (Car Rental, point 79), through its own routes (rental:owner). */
+    public function rentalIndex()
+    {
+        return $this->index()->with(['wmIndex' => 'rm.withdraw-method', 'wmCreate' => 'rm.withdraw-method.create']);
+    }
+
+    public function rentalCreate()
+    {
+        return $this->create()->with(['wmIndex' => 'rm.withdraw-method', 'wmCreate' => 'rm.withdraw-method.create']);
+    }
+
     public function agencyIndex()
     {
         return $this->index()->with(['wmIndex' => 're.withdraw-method', 'wmCreate' => 're.withdraw-method.create']);

@@ -131,6 +131,42 @@ Route::middleware(['auth', 'travel:owner'])->prefix('travel')->name('tr.')->grou
     Route::get('/withdraw-method/add', [App\Http\Controllers\WithdrawMethodController::class, 'travelCreate'])->name('withdraw-method.create');
     Route::get('/reports', [App\Http\Controllers\TravelCompanyController::class, 'reports'])->name('reports');
 });
+// Car Rental marketplace (client's point 79, answers 28 Dec; admin docs/CAR-RENTAL-PLAN.md): rental companies and their staff.
+// Public sign-up; the company pages need a rental company account (middleware rental, checked on the server); rental:owner = its owner only.
+Route::get('register/rental-company', [App\Http\Controllers\RentalCompanyController::class, 'registerForm'])->name('register.rental');
+Route::post('register/rental-company', [App\Http\Controllers\RentalCompanyController::class, 'register'])->middleware('throttle:10,1')->name('register.rental.store');
+Route::middleware(['auth', 'rental'])->prefix('car-rental')->name('rm.')->group(function () {
+    Route::get('/', [App\Http\Controllers\RentalCompanyController::class, 'dashboard'])->name('dashboard');
+    Route::get('/calendar', [App\Http\Controllers\RentalCompanyController::class, 'calendar'])->name('calendar');
+    Route::post('/calendar', [App\Http\Controllers\RentalCompanyController::class, 'calendarSave'])->middleware('throttle:60,1')->name('calendar.save');
+    Route::get('/bookings', [App\Http\Controllers\RentalCompanyController::class, 'bookings'])->name('bookings');
+    Route::get('/bookings/{id}', [App\Http\Controllers\RentalCompanyController::class, 'booking'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('bookings.show');
+    Route::post('/bookings/{id}/{action}', [App\Http\Controllers\RentalCompanyController::class, 'bookingAction'])->where('id', '[A-Za-z0-9_-]{1,128}')->where('action', 'accept|refuse|cancel|pickup|return|extra|damage')->middleware('throttle:60,1')->name('bookings.action');
+});
+Route::middleware(['auth', 'rental:owner'])->prefix('car-rental')->name('rm.')->group(function () {
+    Route::get('/vehicles', [App\Http\Controllers\RentalCompanyController::class, 'listings'])->name('listings');
+    Route::get('/vehicles/new', [App\Http\Controllers\RentalCompanyController::class, 'listingForm'])->name('listings.create');
+    Route::post('/vehicles', [App\Http\Controllers\RentalCompanyController::class, 'listingSave'])->middleware('throttle:30,1')->name('listings.store');
+    Route::get('/vehicles/{id}', [App\Http\Controllers\RentalCompanyController::class, 'listingForm'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('listings.edit');
+    Route::post('/vehicles/{id}', [App\Http\Controllers\RentalCompanyController::class, 'listingSave'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('listings.update');
+    Route::post('/vehicles/{id}/active', [App\Http\Controllers\RentalCompanyController::class, 'listingActive'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:30,1')->name('listings.active');
+    Route::post('/vehicles/{id}/delete', [App\Http\Controllers\RentalCompanyController::class, 'listingDelete'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:20,1')->name('listings.delete');
+    Route::get('/company', [App\Http\Controllers\RentalCompanyController::class, 'company'])->name('company');
+    Route::post('/company', [App\Http\Controllers\RentalCompanyController::class, 'saveCompany'])->name('company.save');
+    Route::get('/documents', [App\Http\Controllers\RentalCompanyController::class, 'documents'])->name('documents');
+    Route::post('/documents/{docId}', [App\Http\Controllers\RentalCompanyController::class, 'saveDocument'])->where('docId', '[A-Za-z0-9_-]{1,128}')->name('documents.save');
+    Route::get('/staff', [App\Http\Controllers\RentalCompanyController::class, 'staff'])->name('staff');
+    Route::post('/staff', [App\Http\Controllers\RentalCompanyController::class, 'addStaff'])->middleware('throttle:20,1')->name('staff.store');
+    Route::get('/staff/new', [App\Http\Controllers\RentalCompanyController::class, 'staffForm'])->name('staff.create');
+    Route::post('/staff/delete', [App\Http\Controllers\RentalCompanyController::class, 'deleteStaff'])->middleware('throttle:20,1')->name('staff.delete');
+    Route::get('/staff/{id}', [App\Http\Controllers\RentalCompanyController::class, 'staffForm'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('staff.edit');
+    Route::post('/staff/{id}', [App\Http\Controllers\RentalCompanyController::class, 'updateStaff'])->where('id', '[A-Za-z0-9_-]{1,128}')->middleware('throttle:20,1')->name('staff.update');
+    Route::post('/staff/{id}/active', [App\Http\Controllers\RentalCompanyController::class, 'staffActive'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('staff.active');
+    Route::get('/wallet', [App\Http\Controllers\RentalCompanyController::class, 'wallet'])->name('wallet');
+    Route::post('/wallet/withdraw', [App\Http\Controllers\RentalCompanyController::class, 'withdraw'])->middleware('throttle:10,1')->name('wallet.withdraw');
+    Route::get('/withdraw-method', [App\Http\Controllers\WithdrawMethodController::class, 'rentalIndex'])->name('withdraw-method');
+    Route::get('/withdraw-method/add', [App\Http\Controllers\WithdrawMethodController::class, 'rentalCreate'])->name('withdraw-method.create');
+});
 Route::get('register/partner', [App\Http\Controllers\PartnerController::class, 'registerForm'])->name('register.partner');
 Route::post('register/partner', [App\Http\Controllers\PartnerController::class, 'register'])->middleware('throttle:10,1')->name('register.partner.store');
 Route::middleware(['auth', 'partner'])->prefix('partner')->name('partner.')->group(function () {

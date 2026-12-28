@@ -4,6 +4,9 @@
 @elseif (in_array($authRole ?? '', ['transport_company', 'transport_operator'], true))
 {{-- Spideli Travel (client, 22 Dec): a transport company and its operators --}}
 @include('travel._menu')
+@elseif (in_array($authRole ?? '', ['rental_company', 'rental_staff'], true))
+{{-- Car Rental (client's point 79): a rental company and its staff --}}
+@include('rental._menu')
 @elseif (in_array($authRole ?? '', ['partner', 'partner_staff'], true))
 {{-- F11 Partner Panel (client, 11 Dec): a finance, insurance or project management company --}}
 @include('partner._menu')
