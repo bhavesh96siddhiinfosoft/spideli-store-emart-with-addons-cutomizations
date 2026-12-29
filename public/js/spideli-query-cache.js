@@ -7,7 +7,8 @@
  *   always read fresh, so live screens such as the driver maps keep updating.
  * - Any save clears the memory at once: Firestore set / update / delete / add, batches, transactions, and any
  *   non-GET request to the panel itself (jQuery ajax, XHR or fetch).
- * - get({source: ...}) is never kept. Leaving the page empties the memory.
+ * - get({source: 'server'}) or get({source: 'cache'}) is never kept ({source: 'default'}, used by GeoFirestore, is).
+ *   Leaving the page empties the memory.
  * Works with Firebase 9 compat (admin, Store panel) and Firebase 7 (provider panel). Identical copy in each panel.
  */
 (function () {
@@ -24,7 +25,9 @@
 
     var realGet = QP.get;
     QP.get = function (options) {
-        if (options) return realGet.apply(this, arguments);
+        // get({source: 'server' | 'cache'}) asks for something special: never kept. GeoFirestore passes
+        // {source: 'default'}, the normal read, which is kept like get().
+        if (options && options.source && options.source !== 'default') return realGet.apply(this, arguments);
         var t = now(), self = this, i, e;
         for (i = kept.length - 1; i >= 0; i--) {
             e = kept[i];
@@ -34,7 +37,7 @@
             if (same) return e.answer;
         }
         e = { query: self, at: t };
-        e.answer = realGet.call(self).then(null, function (err) {
+        e.answer = realGet.apply(self, arguments).then(null, function (err) {
             var k = kept.indexOf(e);
             if (k !== -1) kept.splice(k, 1);      // a failed read is asked again next time
             throw err;
