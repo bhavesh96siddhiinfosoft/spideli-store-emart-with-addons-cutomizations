@@ -42,6 +42,7 @@ Route::middleware(['auth', 're.agency'])->prefix('real-estate')->name('re.')->gr
     Route::get('/requests', [App\Http\Controllers\RealEstateListingController::class, 'requests'])->name('requests');
     Route::get('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'request'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.show');
     Route::post('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'answer'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.answer');
+    Route::post('/requests/{id}/proof', [App\Http\Controllers\RealEstateListingController::class, 'proof'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.proof');   // F100
     // RE5 (client, 10 Dec): leases and monthly rent (record a lease, end it, confirm / record rents paid outside)
     Route::get('/leases', [App\Http\Controllers\RealEstateLeaseController::class, 'index'])->name('leases');
     Route::get('/leases/new', [App\Http\Controllers\RealEstateLeaseController::class, 'create'])->name('leases.create');
@@ -237,6 +238,7 @@ Route::middleware(['auth', 're.owner'])->prefix('property-owner')->name('reo.')-
     Route::get('/requests', [App\Http\Controllers\RealEstateListingController::class, 'requests'])->name('requests');
     Route::get('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'request'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.show');
     Route::post('/requests/{id}', [App\Http\Controllers\RealEstateListingController::class, 'answer'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.answer');
+    Route::post('/requests/{id}/proof', [App\Http\Controllers\RealEstateListingController::class, 'proof'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('requests.proof');   // F100
     Route::get('/profile', [App\Http\Controllers\RealEstateOwnerController::class, 'profile'])->name('profile');
     Route::post('/profile', [App\Http\Controllers\RealEstateOwnerController::class, 'saveProfile'])->name('profile.save');
     Route::get('/documents', [App\Http\Controllers\RealEstateOwnerController::class, 'documents'])->name('documents');

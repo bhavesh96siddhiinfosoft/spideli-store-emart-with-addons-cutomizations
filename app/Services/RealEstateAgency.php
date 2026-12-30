@@ -292,6 +292,8 @@ class RealEstateAgency
             'estimateAnswerDays' => max(1, min(60, (int)($s['estimateAnswerDays'] ?? 7))),
             'minWithdrawal' => is_numeric($s['minWithdrawal'] ?? null) && (float)$s['minWithdrawal'] > 0 ? (float)$s['minWithdrawal'] : null,   // agency withdrawals (admin setting)
             'mandateNoticeDays' => is_numeric($s['mandateNoticeDays'] ?? null) ? max(0, min(365, (int)$s['mandateNoticeDays'])) : 30,   // RE4 (admin setting)
+            // F100 (V3): Spideli's % of a visit fee in this region (admin setting, A204)
+            'visitFeeCommissionPercent' => is_numeric($s['visitFeeCommissionPercent'] ?? null) ? max(0.0, min(100.0, (float)$s['visitFeeCommissionPercent'])) : 0.0,
             'agencyDocuments' => $docs,
             'ownershipProofs' => is_array($s['ownershipProofs'] ?? null)
                 ? array_values(array_filter(array_map('strval', $s['ownershipProofs']), 'strlen')) : ['Land title', 'Sale deed', 'Other proof of ownership'],

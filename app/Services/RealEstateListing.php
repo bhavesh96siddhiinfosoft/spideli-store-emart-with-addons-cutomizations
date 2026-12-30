@@ -132,6 +132,16 @@ class RealEstateListing
             }
             $sale = ['price' => $onRequest ? null : ($price ?: 0), 'onRequest' => $onRequest];
         }
+        // F100 (V1): the visit fee the client pays to confirm a planned visit; empty or 0 = a free visit
+        $visitFee = 0;
+        if (($in['visitFee'] ?? '') !== '' && ($in['visitFee'] ?? null) !== null) {
+            $vf = RealEstateAgency::money($in['visitFee'], $currency);
+            if ($vf === null || $vf > 100000000) {
+                $e[] = trans('lang.re_err_visit_fee');
+            } else {
+                $visitFee = $vf;
+            }
+        }
         $features = [];
         foreach (self::FEATURE_NUMBERS as $k) {
             $v = $in[$k] ?? '';
@@ -204,6 +214,7 @@ class RealEstateListing
             'address' => ['address' => $address, 'locality' => $s('district', 120), 'landmark' => $s('landmark', 160)],
             'city' => $s('city', 80), 'district' => $s('district', 120), 'location' => RealEstateAgency::location($in),
             'features' => $features, 'photos' => $photos, 'videoUrl' => $video, 'availableFrom' => $available, 'currency' => (string)$currency,
+            'visitFee' => $visitFee,
         ];
         return [$fields, $proof, array_values(array_unique($e))];
     }
@@ -321,9 +332,137 @@ class RealEstateListing
         if (($r['kind'] ?? '') === 'estimate' && in_array($status, ['done', 'refused'], true)) {
             return self::answerEstimate($r['id'], $status, $answer);
         }
+        $extra = [];
+        if (($r['kind'] ?? '') === 'visit' && $status === 'visit_planned') {
+            $fee = self::visitFeeFor($who, $r, $answer['visitAt']);
+            if (is_string($fee)) {
+                return $fee;   // an error
+            }
+            $extra = $fee;
+        }
+        if (($r['kind'] ?? '') === 'visit' && $status === 'refused' && (string)($r['visitPayment']['status'] ?? '') === 'paid') {
+            return self::refuseRefund($r['id'], $answer);   // V6: a paid visit cancelled by the agency / owner: the client refunded in full
+        }
         RealEstateAgency::commit([['path' => 're_requests/' . $r['id'], 'mode' => 'update', 'fields' => [
             'status' => $status, 'answer' => $answer, 'answeredAt' => true, 'updatedAt' => true,
-        ]]]);
+        ] + $extra]]);
+        return '';
+    }
+
+    /* ------------------------------------------------------------ F100: visit fees (docs/RE-VISIT-FEES-PLAN.md) */
+
+    const VISIT_HOURS_BEFORE = 48;       // V5: unpaid this long before the visit = cancelled (admin job)
+    const VISIT_SHORT_NOTICE_HOURS = 2;  // P3: planned less than 48 h ahead: until 2 h before
+
+    /** V5 / P3: the client pays (or sends a proof) by then. */
+    public static function visitPayBy(\DateTimeInterface $visitAt, \DateTimeInterface $now)
+    {
+        $v = \DateTimeImmutable::createFromInterface($visitAt);
+        return $v->getTimestamp() - $now->getTimestamp() >= self::VISIT_HOURS_BEFORE * 3600
+            ? $v->modify('-' . self::VISIT_HOURS_BEFORE . ' hours') : $v->modify('-' . self::VISIT_SHORT_NOTICE_HOURS . ' hours');
+    }
+
+    /**
+     * The fields a planned visit gets when its property has a visit fee: visitFee (amount, currency, the region's commission,
+     * who is paid) and visitPayment (unpaid, payBy), visitPlannedAt. [] for a free visit; an error message when the visit is
+     * too soon to be paid in time.
+     */
+    public static function visitFeeFor(array $who, array $r, \DateTimeInterface $visitAt)
+    {
+        $p = preg_match(RealEstateAgency::ID, (string)($r['propertyId'] ?? '')) ? RealEstateAgency::get('re_properties/' . $r['propertyId']) : null;
+        $amount = is_numeric($p['visitFee'] ?? null) ? (float)$p['visitFee'] : 0.0;
+        if (!$p || $amount <= 0) {
+            return [];
+        }
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $payBy = self::visitPayBy($visitAt, $now);
+        if ($payBy <= $now) {
+            return trans('lang.re_err_visit_too_soon', ['h' => self::VISIT_SHORT_NOTICE_HOURS]);
+        }
+        $cur = (string)($p['currency'] ?? '');
+        $d = in_array(strtoupper($cur), RealEstateAgency::ZERO_DECIMAL, true) ? 0 : 2;
+        $pct = RealEstateAgency::settings((string)($p['regionId'] ?? ($r['regionId'] ?? '')))['visitFeeCommissionPercent'];
+        if ($who['kind'] === 'agency') {
+            $payeeType = 'agency';
+            $payee = (string)($who['agency']['authorId'] ?? '');
+        } else {
+            $payeeType = 'owner';
+            $payee = (string)$who['owner']['id'];
+        }
+        if (!preg_match(RealEstateAgency::ID, $payee)) {
+            return trans('lang.re_err_visit_fee_payee');
+        }
+        return [
+            'visitFee' => ['amount' => RealEstateAgency::num(round($amount, $d)), 'currency' => $cur, 'commissionPercent' => RealEstateAgency::num($pct),
+                'commission' => RealEstateAgency::num(round($amount * $pct / 100, $d)), 'payeeType' => $payeeType, 'payeeUid' => $payee],
+            'visitPayment' => ['status' => 'unpaid', 'payBy' => $payBy],
+            'visitPlannedAt' => $now,
+        ];
+    }
+
+    /**
+     * V6 / P2: the agency or owner cancels (refuses) a visit the client paid through Spideli, in ONE transaction: the client
+     * gets the whole fee back, the payee's share is taken back (its balance may go below 0), Spideli's commission returned;
+     * the wallet lines have fixed ids (the admin's no-show refund uses the same ones: never refunded twice).
+     */
+    public static function refuseRefund($id, array $answer)
+    {
+        $res = RealEstateAgency::transact(function ($read) use ($id, $answer) {
+            $q = $read(['re_requests/' . $id])['re_requests/' . $id];
+            if (!$q || ($q['kind'] ?? '') !== 'visit' || ($q['status'] ?? '') !== 'visit_planned' || (string)($q['visitPayment']['status'] ?? '') !== 'paid') {
+                return ['writes' => [], 'result' => 'changed'];
+            }
+            $fee = (array)($q['visitFee'] ?? []);
+            $cur = strtoupper((string)($fee['currency'] ?? ''));
+            $d = in_array($cur, RealEstateAgency::ZERO_DECIMAL, true) ? 0 : 2;
+            $amount = round((float)($fee['amount'] ?? 0), $d);
+            $share = round($amount - (float)($fee['commission'] ?? 0), $d);
+            $client = (string)($q['clientId'] ?? '');
+            $payee = (string)($fee['payeeUid'] ?? '');
+            $u = $read(['users/' . $client, 'users/' . $payee]);
+            if (!$u['users/' . $client] || !$u['users/' . $payee] || $amount <= 0) {
+                throw new \RuntimeException('Real Estate visit ' . $id . ': the client or the payee is missing');
+            }
+            $num = function ($v) { return is_numeric($v) ? (float)$v : 0.0; };
+            $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+            $line = ['payment_method' => 'Wallet', 'payment_status' => 'success', 'order_id' => $id, 'date' => true, 'serviceType' => RealEstateAgency::FLAG];
+            return ['result' => '', 'writes' => [
+                ['path' => 'users/' . $client, 'mode' => 'update', 'fields' => ['wallet_amount' => RealEstateAgency::num(round($num($u['users/' . $client]['wallet_amount'] ?? 0) + $amount, $d))]],
+                ['path' => 'users/' . $payee, 'mode' => 'update', 'fields' => ['wallet_amount' => RealEstateAgency::num(round($num($u['users/' . $payee]['wallet_amount'] ?? 0) - $share, $d))]],
+                ['path' => 'wallet/re_visit_refund_' . $id . '_c', 'mode' => 'create', 'fields' => $line + ['id' => 're_visit_refund_' . $id . '_c', 'user_id' => $client,
+                    'amount' => RealEstateAgency::num($amount), 'isTopUp' => true, 'transactionUser' => 'user', 'note' => 'Real Estate visit fee refunded']],
+                ['path' => 'wallet/re_visit_refund_' . $id . '_p', 'mode' => 'create', 'fields' => $line + ['id' => 're_visit_refund_' . $id . '_p', 'user_id' => $payee,
+                    'amount' => RealEstateAgency::num($share), 'isTopUp' => false, 'transactionUser' => 'driver', 'note' => 'Real Estate visit fee taken back (refund)']],
+                ['path' => 're_requests/' . $id, 'mode' => 'update', 'fields' => ['status' => 'refused', 'answer' => $answer, 'answeredAt' => true, 'updatedAt' => true,
+                    'visitPayment.status' => 'refunded', 'visitPayment.refundedAt' => $now, 'visitPayment.refundReason' => 'payee_cancelled']],
+            ]];
+        });
+        return $res === 'changed' ? trans('lang.re_err_answer_status') : '';
+    }
+
+    /**
+     * V5 / P1: the agency or owner accepts or refuses the client's proof of an outside payment. Accepted = "paid_outside" (the
+     * visit confirmed; Spideli's commission owed by the payee, marked received by the admin); refused (with a reason) = back to
+     * "unpaid" (the client may pay or send another proof before the deadline). Returns '' or an error message.
+     */
+    public static function decideProof(array $who, array $r, $accept, $reason)
+    {
+        if (($r['kind'] ?? '') !== 'visit' || ($r['status'] ?? '') !== 'visit_planned' || (string)($r['visitPayment']['status'] ?? '') !== 'proof_sent') {
+            return trans('lang.re_err_answer_status');
+        }
+        $reason = mb_substr(trim((string)$reason), 0, 300);
+        if (!$accept && $reason === '') {
+            return trans('lang.re_reason_required');
+        }
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $by = $who['kind'] === 'agency' ? 'agency:' . $who['user']['id'] : 'owner:' . $who['owner']['id'];
+        $commission = (float)($r['visitFee']['commission'] ?? 0);
+        $fields = $accept
+            ? ['visitPayment.status' => 'paid_outside', 'visitPayment.paidAt' => $now, 'visitPayment.method' => 'outside',
+               'visitPayment.proof.decidedAt' => $now, 'visitPayment.proof.decidedBy' => $by]
+              + ($commission > 0 ? ['visitPayment.commissionOwed' => RealEstateAgency::num($commission), 'visitPayment.commissionStatus' => 'owed'] : [])
+            : ['visitPayment.status' => 'unpaid', 'visitPayment.proof.decidedAt' => $now, 'visitPayment.proof.decidedBy' => $by, 'visitPayment.proof.refusedReason' => $reason];
+        RealEstateAgency::commit([['path' => 're_requests/' . $r['id'], 'mode' => 'update', 'fields' => $fields + ['updatedAt' => true]]]);
         return '';
     }
 

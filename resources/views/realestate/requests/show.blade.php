@@ -72,7 +72,8 @@
                                         @foreach ($next as $ns)<option value="{{ $ns }}" {{ old('status') === $ns ? 'selected' : '' }}>{{ trans('lang.re_rstatus_' . $ns) }}</option>@endforeach
                                     </select></div>
                                 <div class="form-group ra-visit"><label for="ra_visit">{{ trans('lang.re_visit_at') }}</label>
-                                    <input type="datetime-local" class="form-control" id="ra_visit" name="visitAt" value="{{ old('visitAt') }}"></div>
+                                    <input type="datetime-local" class="form-control" id="ra_visit" name="visitAt" value="{{ old('visitAt') }}">
+                                    @if (($r['kind'] ?? '') === 'visit' && is_numeric($p['visitFee'] ?? null) && $p['visitFee'] > 0)<div class="form-text text-info small" id="re_visit_fee_planned_note">{{ trans('lang.re_visit_fee_planned_note', ['amount' => RA::amount($p['visitFee'], (string)($p['currency'] ?? $cur))]) }}</div>@endif</div>
                                 @if (($r['kind'] ?? '') === 'estimate')
                                     <div class="form-group ra-estimate" style="display:flex;gap:8px"><div style="flex:1"><label for="ra_min">{{ trans('lang.re_estimate_min') }} ({{ $cur }})</label><input type="number" class="form-control" id="ra_min" name="estimateMin" min="0" value="{{ old('estimateMin') }}"></div>
                                         <div style="flex:1"><label for="ra_max">{{ trans('lang.re_estimate_max') }} ({{ $cur }})</label><input type="number" class="form-control" id="ra_max" name="estimateMax" min="0" value="{{ old('estimateMax') }}"></div></div>
@@ -87,6 +88,39 @@
                         @endif
                     </div>
                 </div>
+                @php
+                    $vf = is_array($r['visitFee'] ?? null) ? $r['visitFee'] : null;
+                    $vp = is_array($r['visitPayment'] ?? null) ? $r['visitPayment'] : [];
+                    $vps = in_array($vp['status'] ?? 'unpaid', ['unpaid', 'paid', 'proof_sent', 'paid_outside', 'refunded'], true) ? ($vp['status'] ?? 'unpaid') : 'unpaid';
+                    $vcur = (string)($vf['currency'] ?? $cur);
+                @endphp
+                @if (($r['kind'] ?? '') === 'visit' && $vf && is_numeric($vf['amount'] ?? null) && $vf['amount'] > 0)
+                    {{-- F100: the visit fee of this planned visit: paid? a proof to accept or refuse --}}
+                    <div class="card" id="re_visit_fee_card">
+                        <div class="card-header"><h4 class="mb-0">{{ trans('lang.re_visit_fee') }}
+                            <span class="badge {{ ['paid' => 'badge-success', 'paid_outside' => 'badge-success', 'proof_sent' => 'badge-info', 'refunded' => 'badge-secondary'][$vps] ?? 'badge-warning' }}" id="re_visit_pay_status">{{ trans('lang.re_visit_pay_' . $vps) }}</span></h4></div>
+                        <div class="card-body">
+                            <ul class="list-unstyled re-info-list mb-2">
+                                <li class="d-flex"><label>{{ trans('lang.re_visit_fee') }}</label><span>{{ RA::amount($vf['amount'], $vcur) }}</span></li>
+                                @if (is_numeric($vf['commission'] ?? null) && $vf['commission'] > 0)<li class="d-flex"><label>{{ trans('lang.re_visit_your_share') }}</label><span id="re_visit_share">{{ RA::amount(round($vf['amount'] - $vf['commission'], 2), $vcur) }} <span class="text-muted small">({{ trans('lang.re_visit_commission_of', ['amount' => RA::amount($vf['commission'], $vcur)]) }})</span></span></li>@endif
+                                @if ($vps === 'unpaid' && ($vp['payBy'] ?? null) instanceof DateTimeInterface && $st === 'visit_planned')<li class="d-flex"><label>{{ trans('lang.re_visit_pay_by') }}</label><span id="re_visit_pay_by">{{ \DateTimeImmutable::createFromInterface($vp['payBy'])->setTimezone($tz)->format('d M Y, H:i') }}</span></li>@endif
+                                @if (($vp['paidAt'] ?? null) instanceof DateTimeInterface)<li class="d-flex"><label>{{ trans('lang.re_paid_at') }}</label><span>{{ \DateTimeImmutable::createFromInterface($vp['paidAt'])->setTimezone($tz)->format('d M Y, H:i') }}</span></li>@endif
+                                @if (is_array($vp['proof'] ?? null) && !empty($vp['proof']['url']))<li class="d-flex"><label>{{ trans('lang.re_visit_proof') }}</label><span><a href="{{ $vp['proof']['url'] }}" target="_blank" rel="noopener" id="re_visit_proof_link">{{ trans('lang.re_visit_proof_open') }}</a>@if (!empty($vp['proof']['note'])) · {{ $vp['proof']['note'] }}@endif @if (!empty($vp['proof']['refusedReason']))<span class="text-danger small"> · {{ trans('lang.re_visit_proof_refused') }}: {{ $vp['proof']['refusedReason'] }}</span>@endif</span></li>@endif
+                                @if ($vps === 'paid_outside' && ($vp['commissionStatus'] ?? '') === 'owed')<li class="d-flex"><label>{{ trans('lang.re_visit_commission_label') }}</label><span id="re_visit_commission_owed">{{ RA::amount($vp['commissionOwed'] ?? 0, $vcur) }}</span></li>@endif
+                            </ul>
+                            @if ($vps === 'unpaid' && $st === 'visit_planned')<p class="text-muted small mb-0" id="re_visit_wait_note">{{ trans('lang.re_visit_wait_note') }}</p>@endif
+                            @if ($vps === 'paid' && $st === 'visit_planned')<p class="text-muted small mb-0" id="re_visit_refund_note">{{ trans('lang.re_visit_refund_note') }}</p>@endif
+                            @if ($vps === 'proof_sent' && $st === 'visit_planned')
+                                <form method="POST" action="{{ route($rp . 'requests.proof', $r['id']) }}" id="re_visit_proof_form" class="mt-2">@csrf
+                                    <p class="small mb-2">{{ trans('lang.re_visit_proof_question') }}</p>
+                                    <input type="text" class="form-control mb-2" name="reason" maxlength="300" placeholder="{{ trans('lang.re_visit_proof_reason_ph') }}">
+                                    <button type="submit" name="decision" value="accept" class="btn btn-success btn-sm">{{ trans('lang.re_visit_proof_accept') }}</button>
+                                    <button type="submit" name="decision" value="refuse" class="btn btn-outline-danger btn-sm">{{ trans('lang.re_visit_proof_refuse') }}</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                @endif
                 <a href="{{ route($rp . 'requests') }}" class="btn btn-default"><i class="fa fa-undo"></i> {{ trans('lang.re_back') }}</a>
             </div>
         </div>

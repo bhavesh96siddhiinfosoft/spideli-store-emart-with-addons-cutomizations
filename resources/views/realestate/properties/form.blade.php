@@ -76,6 +76,10 @@
                                         <div class="form-check mt-1"><input type="checkbox" class="form-check-input" id="pf_onrequest" name="onRequest" value="1" {{ old('onRequest', !empty($sale['onRequest'])) ? 'checked' : '' }} {{ $dis }}>
                                             <label class="form-check-label" for="pf_onrequest">{{ trans('lang.re_on_request') }}</label></div></div></div>
                             </div>
+                            {{-- F100 (V1): the visit fee the client pays to confirm a planned visit; empty or 0 = a free visit --}}
+                            <div class="form-group row width-50"><label class="col-3 control-label" for="pf_visit_fee">{{ trans('lang.re_f_visit_fee') }} ({{ $currency }})</label>
+                                <div class="col-7"><input type="number" class="form-control" id="pf_visit_fee" name="visitFee" min="0" step="{{ $step }}" value="{{ old('visitFee', !empty($p['visitFee']) ? $p['visitFee'] : '') }}" {{ $dis }}>
+                                    <div class="form-text text-muted">{{ trans('lang.re_f_visit_fee_help') }}</div></div></div>
                         </fieldset>
                         <fieldset>
                             <legend>{{ trans('lang.address') }}</legend>

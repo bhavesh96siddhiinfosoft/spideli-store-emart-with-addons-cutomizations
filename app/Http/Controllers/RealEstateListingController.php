@@ -188,6 +188,26 @@ class RealEstateListingController extends Controller
         return view('realestate.requests.show', compact('r', 'p', 'client', 'phone', 'types', 'next', 'rp', 'top'));
     }
 
+    /** F100 (V5 / P1): accept or refuse the client's proof of a visit fee paid outside Spideli. */
+    public function proof(Request $request, $id)
+    {
+        [$who, $rp] = $this->who($request);
+        try {
+            $r = RealEstateListing::request($who, $id);
+            if (!$r) {
+                return redirect()->route($rp . 'requests')->with('re_error', trans('lang.re_not_found'));
+            }
+            $err = RealEstateListing::decideProof($who, $r, $request->input('decision') === 'accept', (string)$request->input('reason', ''));
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->withInput()->with('re_error', trans('lang.re_save_failed'));
+        }
+        if ($err !== '') {
+            return back()->withInput()->with('re_error', $err);
+        }
+        return redirect()->route($rp . 'requests.show', $id)->with('re_ok', trans($request->input('decision') === 'accept' ? 'lang.re_visit_proof_accepted' : 'lang.re_visit_proof_refused_done'));
+    }
+
     public function answer(Request $request, $id)
     {
         [$who, $rp] = $this->who($request);
