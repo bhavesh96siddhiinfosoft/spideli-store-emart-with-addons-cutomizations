@@ -32,13 +32,13 @@
         <link href="{{ asset('assets/plugins/select2/dist/css/select2.min.css') }}" rel="stylesheet">
 
         <link href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-        <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
+        {{-- F112: pinned (same file; cached a year instead of a week) --}}
+        <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker@4.0.2/daterangepicker.css" />
 
         <!-- Datatable css -->
 
         <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
         <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/2.2.3/css/buttons.dataTables.min.css">
-        <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.4.1/css/responsive.dataTables.min.css">
         <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.4.1/css/responsive.dataTables.min.css">
         <link href="{{ asset('css/toastr.min.css')}}" rel="stylesheet">
         <!-- @yield('style') -->
@@ -480,16 +480,20 @@
         <script type="text/javascript" src="https://cdn.datatables.net/responsive/2.4.1/js/dataTables.responsive.min.js"></script>
         <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-timepicker/0.5.2/js/bootstrap-timepicker.min.js"></script>
         <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.2.3/js/dataTables.buttons.min.js"></script>
-        <script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
-        <script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.1/xlsx.full.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.24/jspdf.plugin.autotable.min.js"></script>
+        {{-- F112: the export libraries (xlsx 0.9 MB, jsPDF + autotable 0.4 MB) load only when "Export as" is clicked
+             (spideliLoadScripts in exportData below); jszip and pdfmake + its fonts (2.1 MB) are not needed at all: every
+             export goes through exportData(), never DataTables' own Excel / PDF code. --}}
         <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.2.3/js/buttons.html5.min.js"></script>
         <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.2.3/js/buttons.print.min.js"></script>
+        <script type="text/javascript">
+            /* F112: the Excel / PDF buttons are shown without jszip / pdfmake (their action is always exportData()) */
+            ['excelHtml5', 'pdfHtml5'].forEach(function (name) {
+                var b = $.fn.dataTable && $.fn.dataTable.ext.buttons[name];
+                if (b) { b.available = function () { return true; }; }
+            });
+        </script>
         <script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
-        <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+        <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker@4.0.2/daterangepicker.min.js"></script>
 
         <script type="text/javascript">
             
@@ -1307,7 +1311,57 @@
                 }
             };
 
+            /* F112: scripts loaded on demand, once (a second call waits for the first). */
+            var spideliScriptLoads = {};
+            function spideliLoadScripts(urls) {
+                return urls.reduce(function (p, url) {
+                    return p.then(function () {
+                        if (!spideliScriptLoads[url]) {
+                            spideliScriptLoads[url] = new Promise(function (resolve, reject) {
+                                var s = document.createElement('script');
+                                s.src = url;
+                                s.onload = resolve;
+                                s.onerror = function () { delete spideliScriptLoads[url]; reject(new Error('Could not load ' + url)); };
+                                document.head.appendChild(s);
+                            });
+                        }
+                        return spideliScriptLoads[url];
+                    });
+                }, Promise.resolve());
+            }
+            var SPIDELI_EXPORT_LIBS = {
+                excel: ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.1/xlsx.full.min.js'],
+                pdf: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.24/jspdf.plugin.autotable.min.js']
+            };
+            /* F112: a file download without FileSaver (exportData's CSV called saveAs(), defined nowhere: the CSV export failed). */
+            function spideliSaveBlob(blob, name) {
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = name;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+            }
+            if (typeof window.saveAs !== 'function') {
+                window.saveAs = spideliSaveBlob;
+            }
+
             function exportData(dt, format, config) {
+                var libs = SPIDELI_EXPORT_LIBS[format] || [];
+                if (!libs.length) {
+                    return exportDataNow(dt, format, config);
+                }
+                $('body').css('cursor', 'progress');
+                return spideliLoadScripts(libs).then(function () {
+                    $('body').css('cursor', '');
+                    return exportDataNow(dt, format, config);
+                }, function (e) {
+                    $('body').css('cursor', '');
+                    alert(e.message);
+                });
+            }
+
+            function exportDataNow(dt, format, config) {
                 const {
                     columns,
                     fileName = 'Export',

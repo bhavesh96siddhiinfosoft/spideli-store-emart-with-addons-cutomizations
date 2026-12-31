@@ -95,7 +95,7 @@
 <script src="{{ asset('js/spideli-query-cache.js') }}?v={{ @filemtime(public_path('js/spideli-query-cache.js')) }}"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+{{-- F112: firebase-database-compat (the Realtime Database, 0.17 MB) removed: no page of this panel uses it --}}
 <script src="{{ asset('js/geofirestore.js') }}"></script>
 <script src="https://cdn.firebase.com/libs/geofire/5.0.1/geofire.min.js"></script>
 <script src="{{ asset('js/crypto-js.js') }}"></script>
