@@ -261,18 +261,29 @@
         });
     }
 
-    /* Every published region, for the same reason as the categories above. */
+    /* The filter lists only the regions this account's stores are in, like the header's region dropdown
+     * (user, 31 Dec, F106); every region's name is still kept for the table's Region column. */
     async function loadRegions() {
         var snapshots = await database.collection('regions').get();
+        var mine = {};
+        (await ref.get()).docs.forEach(function (doc) {
+            var regionId = doc.data().regionId;
+            if (regionId) {
+                mine[regionId] = true;
+            }
+        });
 
         var regions = [];
 
         snapshots.docs.forEach(function (doc) {
             var region = doc.data();
-            if (region.publish !== true) {
-                return;
+            if (!region.id) {
+                region.id = doc.id;
             }
             regionNames[region.id] = region.name;
+            if (!mine[region.id]) {
+                return;
+            }
             regions.push(region);
         });
 
@@ -521,12 +532,10 @@
         /* The store's own open/closed switch, not the account's approval - the
          * owner's approval applies to all their stores equally, so it would say
          * the same thing on every row. */
-        // F106: the switch, with the word beside it
-        html.push('<label class="switch mb-0"><input type="checkbox" class="store-active-switch" data-id="' + id + '"' + (val.isActive === false ? '' : ' checked')
-            + (canSwitchStores ? '' : ' disabled') + '><span class="slider round"></span></label> '
-            + (val.isActive === false
-                ? '<span class="badge badge-danger">{{ trans('lang.store_closed') }}</span>'
-                : '<span class="badge badge-success">{{ trans('lang.store_open') }}</span>'));
+        // F106: the switch only (user, 31 Dec); its title says the state
+        html.push('<label class="switch mb-0" title="' + (val.isActive === false ? "{{ trans('lang.store_closed') }}" : "{{ trans('lang.store_open') }}") + '">'
+            + '<input type="checkbox" class="store-active-switch" data-id="' + id + '"' + (val.isActive === false ? '' : ' checked')
+            + (canSwitchStores ? '' : ' disabled') + '><span class="slider round"></span></label>');
 
         html.push(val.phonenumber || '');
 
