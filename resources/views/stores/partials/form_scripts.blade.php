@@ -508,6 +508,7 @@
                             $("#dine_in_feature").prop("checked", true);
                         }
                     }
+                    $("#store_is_active").prop("checked", vendor.isActive !== false);   // F106
                     if (vendor.hasOwnProperty('workingHours')) {
                         for (i = 0; i < vendor.workingHours.length; i++) {
                             var day = vendor.workingHours[i]['day'];
@@ -1053,6 +1054,7 @@
             }
             
             var enabledDiveInFuture = $("#dine_in_feature").is(':checked');
+            var storeIsActive = $("#store_is_active").is(':checked');   // F106
             var enable_self_delivery = $("#enable_self_delivery").is(':checked');
             var restaurantCost = $(".vendor_cost").val();
             var openDineTime = $("#openDineTime").val();
@@ -1353,7 +1355,10 @@
                     'openDineTime': openDineTime,
                     'closeDineTime': closeDineTime,
                     'packagingCharge': packagingCharge ? packagingCharge : '0',
-                };                
+                };
+                if (!$("#store_is_active").prop('disabled')) {   // F106: an employee does not change it
+                    vendorData.isActive = storeIsActive;
+                }                
                 
                 const vendorDoc = await geoFirestore.collection('vendors').doc(tempId).get();
                 

@@ -128,6 +128,17 @@
                             </div>
                         </div>
                     </fieldset>
+                    {{-- F106: the store's own Active / Inactive switch (vendors/{id}.isActive) --}}
+                    <fieldset id="store_status_fieldset">
+                        <legend>{{ trans('lang.store_status_setting') }}</legend>
+                        <div class="form-group row width-100">
+                            <div class="form-check width-100">
+                                <input type="checkbox" id="store_is_active" checked @if (($authRole ?? '') === 'employee') disabled @endif>
+                                <label class="col-3 control-label" for="store_is_active">{{ trans('lang.store_active_switch') }}</label>
+                                <div class="form-text text-muted">{{ trans('lang.store_active_help') }}</div>
+                            </div>
+                        </div>
+                    </fieldset>
                     <fieldset style="display:none;" id="showhidedinein">
                         <legend>{{ trans('lang.dine-in-feature') }}</legend>
                         <div class="form-group row">

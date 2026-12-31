@@ -2936,4 +2936,9 @@ Ratio d’image : 2:1',
     're_visit_proof_accepted' => 'Le paiement est accepté : la visite est confirmée.',
     're_visit_proof_refused_done' => 'La preuve est refusée : le client est invité à payer.',
     're_visit_fee_planned_note' => 'Ce bien a des frais de visite de :amount : le client les paie pour confirmer la visite.',
+    // F106: a store active / inactive
+    'store_status_setting' => 'Statut de l\'établissement',
+    'store_active_switch' => 'Établissement actif',
+    'store_active_help' => 'Inactif : cet établissement et ses produits sont masqués pour les clients sur le site et dans les applications, et aucune nouvelle commande n\'est possible. Vos autres établissements ne sont pas concernés. Les commandes déjà passées continuent normalement.',
+    'store_deactivate_confirm' => 'Rendre cet établissement inactif ? Les clients ne le verront plus jusqu\'à ce que vous le réactiviez.',
 ];

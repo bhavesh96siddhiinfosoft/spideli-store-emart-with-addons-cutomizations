@@ -2998,6 +2998,11 @@ return [
     're_visit_proof_accepted' => 'The payment is accepted: the visit is confirmed.',
     're_visit_proof_refused_done' => 'The proof is refused: the client is asked to pay.',
     're_visit_fee_planned_note' => 'This property has a visit fee of :amount: the client pays it to confirm the visit.',
+    // F106: a store active / inactive
+    'store_status_setting' => 'Store status',
+    'store_active_switch' => 'Store active',
+    'store_active_help' => 'Inactive: this store and its products are hidden from customers on the website and in the apps, and no new order can be placed. Your other stores are not affected. Orders already placed continue as normal.',
+    'store_deactivate_confirm' => 'Make this store inactive? Customers will no longer see it until you make it active again.',
 ];
 ?>
 

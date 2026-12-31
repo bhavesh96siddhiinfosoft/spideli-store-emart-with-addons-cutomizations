@@ -147,6 +147,9 @@
     var vendorUserId = "{{ $id }}";
     var authRole = "{{ $authRole }}";
     var empVendorId = "{{ $empVendorId }}";
+    /* F106: the store's own Active / Inactive switch (vendors/{id}.isActive: false = hidden from customers on the
+     * website and in the apps; true / missing = active). The owner of the stores switches it; an employee sees it. */
+    var canSwitchStores = authRole !== 'employee';
 
     var placeholderImage = '';
     var categoriesById = {};
@@ -518,9 +521,12 @@
         /* The store's own open/closed switch, not the account's approval - the
          * owner's approval applies to all their stores equally, so it would say
          * the same thing on every row. */
-        html.push(val.isActive === false
-            ? '<span class="badge badge-danger">{{ trans('lang.store_closed') }}</span>'
-            : '<span class="badge badge-success">{{ trans('lang.store_open') }}</span>');
+        // F106: the switch, with the word beside it
+        html.push('<label class="switch mb-0"><input type="checkbox" class="store-active-switch" data-id="' + id + '"' + (val.isActive === false ? '' : ' checked')
+            + (canSwitchStores ? '' : ' disabled') + '><span class="slider round"></span></label> '
+            + (val.isActive === false
+                ? '<span class="badge badge-danger">{{ trans('lang.store_closed') }}</span>'
+                : '<span class="badge badge-success">{{ trans('lang.store_open') }}</span>'));
 
         html.push(val.phonenumber || '');
 
@@ -610,6 +616,30 @@
         await database.collection('vendors').doc($(this).attr('id')).delete();
         $('#storeTable').DataTable().ajax.reload();
         jQuery("#data-table_processing").hide();
+    });
+
+    // F106: switch one store on or off (the other stores are not affected)
+    $(document).on('change', '.store-active-switch', function () {
+        var box = $(this);
+        var on = box.is(':checked');
+        if (!canSwitchStores) {
+            box.prop('checked', !on);
+            return;
+        }
+        if (!on && !confirm({!! json_encode(trans('lang.store_deactivate_confirm')) !!})) {
+            box.prop('checked', true);
+            return;
+        }
+        box.prop('disabled', true);
+        database.collection('vendors').doc(String(box.data('id'))).update({'isActive': on, 'isActiveUpdatedAt': firebase.firestore.FieldValue.serverTimestamp(), 'isActiveUpdatedBy': 'vendor'})
+            .then(function () {
+                box.prop('disabled', false);
+                $('#storeTable').DataTable().ajax.reload(null, false);
+            })
+            .catch(function (error) {
+                box.prop('disabled', false).prop('checked', !on);
+                alert(error.message);
+            });
     });
 
     $(document).on('click', '#deleteAll', async function () {
