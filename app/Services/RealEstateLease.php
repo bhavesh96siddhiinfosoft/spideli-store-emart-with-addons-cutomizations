@@ -303,6 +303,7 @@ class RealEstateLease
         if ($own && in_array($own['type'] ?? '', ['percentage', 'fixed'], true) && is_numeric($own['commission'] ?? null)) {
             return ['type' => $own['type'], 'commission' => RealEstateAgency::num($own['commission'])];
         }
+        $section = \App\Helpers\SectionRegion::forRegion($section, (string)($agency['regionId'] ?? ''));   // F113: the agency's region
         $sc = is_array($section['adminCommision'] ?? null) ? $section['adminCommision'] : null;
         if ($sc && in_array($sc['enable'] ?? null, [true, 'true', 1, '1'], true) && is_numeric($sc['commission'] ?? null)) {
             return ['type' => stripos((string)($sc['type'] ?? ''), 'percent') !== false ? 'percentage' : 'fixed', 'commission' => RealEstateAgency::num($sc['commission'])];

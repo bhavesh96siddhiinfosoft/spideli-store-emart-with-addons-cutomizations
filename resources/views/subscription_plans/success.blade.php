@@ -232,7 +232,14 @@
                             const sectionSnap = await sectionRef.get();
                             if (!sectionSnap.empty) {
                                 const sectionData = sectionSnap.docs[0].data();
-                                sectionCommissionSetting = sectionData.adminCommision;
+                                // F113: the section's commission as it applies in this store's region
+                                var storeRegionForCommission = '';
+                                try {
+                                    var rSnap = await database.collection('vendors').doc(vendorId).get();
+                                    storeRegionForCommission = rSnap.exists ? (rSnap.data().regionId || '') : '';
+                                } catch (e) {
+                                }
+                                sectionCommissionSetting = spideliSectionForRegion(sectionData, storeRegionForCommission).adminCommision;
                                 
                             }
                             await database.collection('vendors').doc(vendorId).update({

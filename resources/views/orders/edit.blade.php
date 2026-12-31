@@ -930,6 +930,8 @@
                         snapshots) {
                         var secInfo = snapshots.data();
                         if (secInfo != undefined) {
+                            // F113: the referral amount of the order's region (its currency), else the section's
+                            secInfo = spideliSectionForRegion(secInfo, order.regionId || (order.vendor && order.vendor.regionId) || '');
                             referralAmount = parseFloat(secInfo.referralAmount);
                         }
                     });

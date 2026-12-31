@@ -328,7 +328,7 @@
                     });
                 }
                 await database.collection('sections').doc(section_id).get().then(snapshot => {
-                    var platformData = snapshot.data();
+                    var platformData = spideliSectionForRegion(snapshot.data(), (vendorDetails && vendorDetails.regionId) || '');   // F113: the store's region
                     if (platformData?.platformFee?.enable) {
                         platformCharge = platformData.platformFee.fee;
                     }
@@ -381,7 +381,7 @@
             commissionData = vendorDetails.adminCommission;
         } else {
             // === 2. Fallback to cached section commission ===
-            let cachedCommission = localStorage.getItem('adminCommissionSettings');
+            let cachedCommission = localStorage.getItem('adminCommissionSettings_' + ((vendorDetails && vendorDetails.regionId) || ''));   // F113: per region
             if (cachedCommission) {
                 cachedCommission = JSON.parse(cachedCommission);
                 if (cachedCommission.enable) {
@@ -394,10 +394,10 @@
                     const settingsRef = firebase.firestore().collection('sections').doc(section_id);
                     const doc = await settingsRef.get();
                     if (doc.exists && doc.data().adminCommision) {
-                        adminCommissionSettings = doc.data().adminCommision;
+                        adminCommissionSettings = spideliSectionForRegion(doc.data(), (vendorDetails && vendorDetails.regionId) || '').adminCommision;   // F113
                         commissionData = adminCommissionSettings;
                         localStorage.setItem(
-                            'adminCommissionSettings',
+                            'adminCommissionSettings_' + ((vendorDetails && vendorDetails.regionId) || ''),
                             JSON.stringify(adminCommissionSettings)
                         );
                     }

@@ -1346,6 +1346,40 @@
                 window.saveAs = spideliSaveBlob;
             }
 
+            /* F113: a section's amounts per region (sections/{id}.regionAmounts {regionId: {platformFee, referralAmount,
+             * adminCommission, productServiceCommission}}, each optional). Returns the section as it applies in that region
+             * (a copy; the same keys): the region's platform fee and referral amount, and its admin / product commission when
+             * the section's type is "fixed" (a percentage is the same in every currency). Missing = the section's own amount.
+             * The same rule as App\Helpers\SectionRegion::forRegion() and the other panels / apps. */
+            function spideliSectionForRegion(section, regionId) {
+                var a = section && regionId && section.regionAmounts ? section.regionAmounts[regionId] : null;
+                if (!a) {
+                    return section;
+                }
+                var amount = function (v) {
+                    if (v === null || v === undefined || v === '' || typeof v === 'boolean' || isNaN(parseFloat(v)) || !isFinite(v) || parseFloat(v) < 0) {
+                        return null;
+                    }
+                    return parseFloat(v);
+                };
+                var like = function (old, v) { return typeof old === 'string' ? String(v) : v; };
+                var out = Object.assign({}, section);
+                var v;
+                if ((v = amount(a.platformFee)) !== null && out.platformFee && typeof out.platformFee === 'object') {
+                    out.platformFee = Object.assign({}, out.platformFee, { fee: like(out.platformFee.fee, v) });
+                }
+                if ((v = amount(a.referralAmount)) !== null) {
+                    out.referralAmount = like(out.referralAmount === undefined ? '' : out.referralAmount, v);
+                }
+                if ((v = amount(a.adminCommission)) !== null && out.adminCommision && out.adminCommision.type === 'fixed') {
+                    out.adminCommision = Object.assign({}, out.adminCommision, { commission: like(out.adminCommision.commission, v) });
+                }
+                if ((v = amount(a.productServiceCommission)) !== null && out.productServiceCommission && out.productServiceCommission.type === 'fixed') {
+                    out.productServiceCommission = Object.assign({}, out.productServiceCommission, { commission: like(out.productServiceCommission.commission, v) });
+                }
+                return out;
+            }
+
             function exportData(dt, format, config) {
                 var libs = SPIDELI_EXPORT_LIBS[format] || [];
                 if (!libs.length) {
