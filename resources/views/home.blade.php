@@ -335,10 +335,21 @@ element.style {
 
 		  $(document).ready(function () {
 
-	    	db.collection('vendor_orders').where('vendorID',"==",vendorId).get().then(
+	        /* F112 (step 2): the store's orders read ONCE; every count below and the earnings come from this read (before:
+	         * the same orders downloaded 9 times - all of them, then 7 queries by status, then the completed ones again). */
+	        var allOrdersPromise = db.collection('vendor_orders').where('vendorID',"==",vendorId).get();
+	        allOrdersPromise.then(
 	        (snapshot) => {
-	            jQuery("#order_count").empty();
-	            jQuery("#order_count").text(snapshot.docs.length);
+	            var statuses = snapshot.docs.map(function (doc) { return (doc.data() || {}).status; });
+	            var countOf = function (list) { return statuses.filter(function (st) { return list.indexOf(st) !== -1; }).length; };
+	            jQuery("#order_count").empty().text(snapshot.docs.length);
+	            jQuery("#placed_count").empty().text(countOf(["Order Placed"]));
+	            jQuery("#confirmed_count").empty().text(countOf(["Order Accepted", "Driver Accepted"]));
+	            jQuery("#shipped_count").empty().text(countOf(["Order Shipped", "In Transit"]));
+	            jQuery("#completed_count").empty().text(countOf(["Order Completed"]));
+	            jQuery("#canceled_count").empty().text(countOf(["Order Rejected"]));
+	            jQuery("#failed_count").empty().text(countOf(["Driver Rejected"]));
+	            jQuery("#pending_count").empty().text(countOf(["Driver Pending"]));
 	        });
 
 	        db.collection('vendor_products').where('vendorID',"==",vendorId).get().then(
@@ -348,49 +359,7 @@ element.style {
 	            setVisitors();
 	        });
 
-			getTotalEarnings();
-
-	        db.collection('vendor_orders').where('vendorID',"==",vendorId).where('status', 'in', ["Order Placed"]).get().then(
-	        (snapshot) => {
-	            jQuery("#placed_count").empty();
-	            jQuery("#placed_count").text(snapshot.docs.length);
-	        });
-
-	        db.collection('vendor_orders').where('vendorID',"==",vendorId).where('status', 'in', ["Order Accepted", "Driver Accepted"]).get().then(
-	        (snapshot) => {
-	            jQuery("#confirmed_count").empty();
-	            jQuery("#confirmed_count").text(snapshot.docs.length);
-	        });
-
-	        db.collection('vendor_orders').where('vendorID',"==",vendorId).where('status', 'in', ["Order Shipped", "In Transit"]).get().then(
-	        (snapshot) => {
-	            jQuery("#shipped_count").empty();
-	            jQuery("#shipped_count").text(snapshot.docs.length);
-	        });
-
-	        db.collection('vendor_orders').where('vendorID',"==",vendorId).where('status', 'in', ["Order Completed"]).get().then(
-	        (snapshot) => {
-	            jQuery("#completed_count").empty();
-	            jQuery("#completed_count").text(snapshot.docs.length);
-	        });
-
-	        db.collection('vendor_orders').where('vendorID',"==",vendorId).where('status', 'in', ["Order Rejected"]).get().then(
-	        (snapshot) => {
-	            jQuery("#canceled_count").empty();
-	            jQuery("#canceled_count").text(snapshot.docs.length);
-	        });
-
-	        db.collection('vendor_orders').where('vendorID',"==",vendorId).where('status', 'in', ["Driver Rejected"]).get().then(
-	        (snapshot) => {
-	            jQuery("#failed_count").empty();
-	            jQuery("#failed_count").text(snapshot.docs.length);
-	        });
-
-	        db.collection('vendor_orders').where('vendorID',"==",vendorId).where('status', 'in', ["Driver Pending"]).get().then(
-	        (snapshot) => {
-	            jQuery("#pending_count").empty();
-	            jQuery("#pending_count").text(snapshot.docs.length);
-	        });
+			getTotalEarnings(allOrdersPromise);
 
 	        var placeholder = db.collection('settings').doc('placeHolderImage');
 	        placeholder.get().then(async function (snapshotsimage) {
@@ -447,7 +416,7 @@ element.style {
 	    return await resolveCurrentStoreId(vendorUser);
 	}
 
-    async function getTotalEarnings() {
+    async function getTotalEarnings(ordersPromise) {
 
         const months = Array(12).fill(0);
         const currentYear = new Date().getFullYear();
@@ -455,8 +424,9 @@ element.style {
         let totalEarning = 0;
         let adminCommissionTotal = 0;
 
-        await database.collection('vendor_orders').where('vendorID', "==", vendorId).where('status', 'in', ["Order Completed"]).get().then((orderSnapshots) => {
-            orderSnapshots.docs.forEach((doc) => {
+        // F112: the completed orders of the dashboard's one read (before: a query of their own)
+        await (ordersPromise || database.collection('vendor_orders').where('vendorID', "==", vendorId).get()).then((orderSnapshots) => {
+            orderSnapshots.docs.filter((doc) => (doc.data() || {}).status === "Order Completed").forEach((doc) => {
 
                 let order = doc.data();
                 
