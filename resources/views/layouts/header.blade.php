@@ -77,6 +77,9 @@
                     </li>
                     <li role="separator" class="divider"></li>
                     <li><a href="{{ route('user.profile') }}"><i class="ti-user"></i>  {!! trans('lang.user_profile') !!}</a></li>
+                    @if (in_array($authRole ?? '', ['vendor', 'employee'], true))   {{-- F83: a store's owner / employees (not agencies, transport or rental companies) --}}
+                    <li><a href="javascript:void(0)" id="spPushMenu"><i class="fa fa-bell"></i>  {{ trans('lang.wp_menu') }}</a></li>
+                    @endif
                     <li role="separator" class="divider"></li>
                     <li><a href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();"><i class="fa fa-power-off"></i> {{ __('Logout') }}</a></li>
                     <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">

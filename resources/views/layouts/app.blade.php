@@ -777,6 +777,11 @@
             })({!! json_encode((string)session('mycoolpay_error')) !!});
         </script>
         @endif
+        @auth
+        @if (in_array($authRole ?? '', ['vendor', 'employee'], true))
+        @include('layouts._web_push_panel', ['spPanel' => 'store'])   {{-- F83: browser notifications --}}
+        @endif
+        @endauth
         @yield('scripts')
 
         <script type="text/javascript">

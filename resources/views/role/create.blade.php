@@ -214,6 +214,15 @@
                                                                 </td>
                                                             </tr>
 
+                                                            {{-- 17. F83: this employee receives the store's browser notifications ("designated to monitor") --}}
+                                                            <tr>
+                                                                <td><strong>{{ trans('lang.employee_push_permission') }}</strong></td>
+                                                                <td>
+                                                                    <input type="checkbox" class="permission" id="push_manage" data-title="Browser Notifications" data-action="isActive">
+                                                                    <label class="control-label2" for="push_manage">{{ trans('lang.employee_push_permission_help') }}</label>
+                                                                </td>
+                                                            </tr>
+
                                                         </tbody>
                                                     </table>
                                                 </div>
