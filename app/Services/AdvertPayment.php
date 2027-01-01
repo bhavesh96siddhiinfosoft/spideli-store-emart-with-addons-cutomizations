@@ -34,6 +34,9 @@ class AdvertPayment
         'sebpay_cm' => ['sebpay_cm_settings', 'Sebpay Cameroun', ['XAF']],
         'sebpay_gn' => ['sebpay_gn_settings', 'Sebpay Guinée', ['GNF']],
         'pispi' => ['pispi_settings', 'PI-SPI', ['XOF']],
+        // F78
+        'wave' => ['wave_settings', 'Wave', ['XOF']],
+        'kratos' => ['kratos_settings', 'Kratos Pay', ['XAF']],
         // #113 (26 Nov): the other gateways the admin sets per region, run and confirmed on the server
         'flutterwave' => ['flutterWave', 'FlutterWave', null],
         'razorpay' => ['razorpaySettings', 'Razorpay', null],
@@ -232,7 +235,7 @@ class AdvertPayment
     const PAYMENT_SETTINGS = [
         'mycoolpay_settings' => ['mycoolpay', 'MyCoolPay'], 'mypvit_settings' => ['mypvit', 'MyPVIT'],
         'sebpay_cm_settings' => ['sebpay_cm', 'Sebpay Cameroun'], 'sebpay_gn_settings' => ['sebpay_gn', 'Sebpay Guinée'],
-        'pispi_settings' => ['pispi', 'PI-SPI'], 'flutterWave' => ['flutterwave', 'FlutterWave'], 'razorpaySettings' => ['razorpay', 'Razorpay'],
+        'pispi_settings' => ['pispi', 'PI-SPI'], 'wave_settings' => ['wave', 'Wave'], 'kratos_settings' => ['kratos', 'Kratos Pay'], 'flutterWave' => ['flutterwave', 'FlutterWave'], 'razorpaySettings' => ['razorpay', 'Razorpay'],
         'stripeSettings' => ['stripe', 'Stripe'], 'paypalSettings' => ['paypal', 'PayPal'], 'payStack' => ['paystack', 'Paystack'],
         'MercadoPago' => ['mercadopago', 'MercadoPago'], 'xendit_settings' => ['xendit', 'Xendit'], 'midtrans_settings' => ['midtrans', 'MidTrans'],
         'payFastSettings' => ['payfast', 'Payfast'], 'orange_money_settings' => ['orangepay', 'OrangePay'],
@@ -248,7 +251,7 @@ class AdvertPayment
      * The payment methods of the store's region, straight from Settings > Payment Methods: the wallet and every gateway
      * that is switched on and "Available in Regions" for the region (an empty list = every region). Each comes with
      * whether it can take this payment now:
-     *  - a gateway that can only take some currencies (MyCoolPay, MyPVIT, Sebpay, PI-SPI) and not the region's: left out
+     *  - a gateway that can only take some currencies (MyCoolPay, MyPVIT, Sebpay, PI-SPI, Wave, Kratos Pay) and not the region's: left out
      *    (the admin's own pages refuse that region for it);
      *  - FlutterWave / Razorpay whose keys are not filled yet: shown, cannot pay yet ("not set up yet");
      *  - a gateway whose advert payment is not built yet: shown, cannot pay yet.
@@ -332,6 +335,8 @@ class AdvertPayment
             case 'sebpay_cm': $url = Sebpay::start('cm', self::FLOW, $q['total'], $q['currency'], $reason, $customer, $ok, $ko); break;
             case 'sebpay_gn': $url = Sebpay::start('gn', self::FLOW, $q['total'], $q['currency'], $reason, $customer, $ok, $ko); break;
             case 'pispi': $url = PiSpi::start(self::FLOW, $q['total'], $q['currency'], $reason, $customer, $ok, $ko); break;
+            case 'wave': $url = Wave::start(self::FLOW, $q['total'], $q['currency'], $reason, $customer, $ok, $ko); break;
+            case 'kratos': $url = KratosPay::start(self::FLOW, $q['total'], $q['currency'], $reason, $customer, $ok, $ko); break;
             case 'flutterwave':   // FlutterWave returns to the done page; done() asks FlutterWave about OUR tx_ref
                 $url = FlutterwaveCheckout::start(self::settings('flutterwave'), $id, $q['total'], $q['currency'], $reason, $customer, $ok);
                 break;
@@ -366,6 +371,8 @@ class AdvertPayment
             case 'mypvit': $p = MyPVit::confirmed($query['mypvit_token'] ?? null, self::FLOW); break;
             case 'sebpay_cm': case 'sebpay_gn': $p = Sebpay::confirmed($query['sebpay_token'] ?? null, self::FLOW); break;
             case 'pispi': $p = PiSpi::confirmed($query['pispi_token'] ?? null, self::FLOW); break;
+            case 'wave': $p = Wave::confirmed($query['wave_token'] ?? null, self::FLOW); break;
+            case 'kratos': $p = KratosPay::confirmed($query['kratos_token'] ?? null, self::FLOW); break;
             case 'flutterwave':
                 $p = !empty($checkout['id']) ? FlutterwaveCheckout::verify(self::settings('flutterwave'), $checkout['id']) : false;
                 break;

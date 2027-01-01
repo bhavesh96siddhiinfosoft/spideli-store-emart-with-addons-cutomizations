@@ -240,6 +240,19 @@
                 if (data.flutterwave && data.flutterwave.enable && flutterWaveWithdrawEnabled) {
                     paymentMethodArr.push({ 'text': data.flutterwave.name, 'value': 'flutterwave' });
                 }
+                // F78: Wave / Kratos Pay Mobile Money, when the admin allows withdrawals with them (withdraw_method/_f78)
+                try {
+                    var f78Set = await Promise.all([database.collection('settings').doc('wave_settings').get(), database.collection('settings').doc('kratos_settings').get()]);
+                    var f78On = function (d) { return d.exists && d.data().isWithdrawEnabled === true; };
+                    if (data.wave && data.wave.enable && f78On(f78Set[0])) {
+                        paymentMethodArr.push({ 'text': 'Wave', 'value': 'wave' });
+                    }
+                    if (data.kratos && data.kratos.enable && f78On(f78Set[1])) {
+                        paymentMethodArr.push({ 'text': 'Kratos Pay Mobile Money', 'value': 'kratos' });
+                    }
+                } catch (e) {
+                    console.error('F78 withdraw settings could not be read', e);
+                }
 
                 $('#withdraw_method').append($("<option></option>")
                         .attr("value", 'bank')

@@ -737,8 +737,10 @@ class RealEstateAgency
      * (withdraw_method, userId = the owner; switched on in settings/{x}Settings.isWithdrawEnabled). The amount leaves the
      * wallet at once; the admin pays it by hand and accepts, or rejects it (back to the wallet), in Real Estate > Withdrawals.
      */
-    const WITHDRAW_SETTINGS = ['stripe' => 'stripeSettings', 'razorpay' => 'razorpaySettings', 'paypal' => 'paypalSettings', 'flutterwave' => 'flutterWave'];
-    const WITHDRAW_LABELS = ['bank' => 'Bank transfer', 'stripe' => 'Stripe', 'razorpay' => 'RazorPay', 'paypal' => 'PayPal', 'flutterwave' => 'Flutterwave'];
+    const WITHDRAW_SETTINGS = ['stripe' => 'stripeSettings', 'razorpay' => 'razorpaySettings', 'paypal' => 'paypalSettings', 'flutterwave' => 'flutterWave',
+        'wave' => 'wave_settings', 'kratos' => 'kratos_settings'];   // F78
+    const WITHDRAW_LABELS = ['bank' => 'Bank transfer', 'stripe' => 'Stripe', 'razorpay' => 'RazorPay', 'paypal' => 'PayPal', 'flutterwave' => 'Flutterwave',
+        'wave' => 'Wave', 'kratos' => 'Kratos Pay Mobile Money'];   // F78
 
     /** The bank details of an account (users.userBankDetails), trimmed; complete = holder, bank and account number given. */
     public static function bankDetails(array $u = null)
@@ -776,7 +778,10 @@ class RealEstateAgency
                 continue;
             }
             $details = array_filter(['accountId' => (string)($acc['accountId'] ?? ''), 'email' => (string)($acc['email'] ?? ''),
-                'accountNumber' => (string)($acc['accountNumber'] ?? ''), 'bankCode' => (string)($acc['bankCode'] ?? '')], 'strlen');
+                'accountNumber' => (string)($acc['accountNumber'] ?? ''), 'bankCode' => (string)($acc['bankCode'] ?? ''),
+                // F78: Wave (mobile) and Kratos Pay Mobile Money (provider + phone), with the account holder's name
+                'accountName' => (string)($acc['accountName'] ?? ''), 'mobile' => (string)($acc['mobile'] ?? ''),
+                'provider' => (string)($acc['provider'] ?? ''), 'phone' => (string)($acc['phone'] ?? '')], 'strlen');
             if ($details) {
                 $out[$m] = ['label' => self::WITHDRAW_LABELS[$m], 'details' => $details];
             }

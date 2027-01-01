@@ -304,6 +304,13 @@ Route::get('mycoolpay/return/{result}', [App\Http\Controllers\MyCoolPayControlle
 Route::get('mypvit/return/{result}', [App\Http\Controllers\MyPVitController::class, 'back'])->where('result', 'success|failure')->name('mypvit.return');
 // #92 Sebpay: this panel's return page, sent to Sebpay with each payment.
 Route::get('sebpay/{country}/return', [App\Http\Controllers\SebpayController::class, 'back'])->where('country', 'cm|gn')->name('sebpay.return');
+// F78 Wave: this panel's return page, sent to Wave with each plan payment (Wave's webhook goes to the website).
+Route::get('wave/return', [App\Http\Controllers\WaveController::class, 'back'])->name('wave.return');
+// F78 Kratos Pay: the owner chooses a card or Mobile Money on this panel's page; the return page (the webhook goes to the website).
+Route::get('kratos/pay', [App\Http\Controllers\KratosPayController::class, 'choose'])->name('kratos.pay');
+Route::post('kratos/pay', [App\Http\Controllers\KratosPayController::class, 'pay'])->middleware('throttle:20,1')->name('kratos.pay.submit');
+Route::get('kratos/return', [App\Http\Controllers\KratosPayController::class, 'back'])->name('kratos.return');
+Route::get('kratos/cancel', [App\Http\Controllers\KratosPayController::class, 'cancel'])->name('kratos.cancel');
 // #92 PI-SPI: this panel's page for the owner's alias, then the status check.
 Route::get('pispi/pay', [App\Http\Controllers\PiSpiController::class, 'pay'])->name('pispi.pay');
 Route::post('pispi/request', [App\Http\Controllers\PiSpiController::class, 'request'])->middleware('throttle:20,1')->name('pispi.request');

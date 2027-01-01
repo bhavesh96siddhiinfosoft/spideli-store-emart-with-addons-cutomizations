@@ -182,6 +182,28 @@ class SubscriptionController extends Controller
                     return redirect()->route('subscription-plan.show')->with('mycoolpay_error', $e->getMessage());
                 }
             }
+            else if ($cart['cart_order']['payment_method'] == 'wave') {
+                // F78: Wave (App\Services\Wave); the keys stay on the server.
+                try {
+                    return redirect()->away(\App\Services\Wave::start('subscription', $cart['cart_order']['total_pay'],
+                        $cart['cart_order']['currencyData']['code'] ?? '', 'Spideli subscription',
+                        ['name' => \Illuminate\Support\Facades\Auth::user()->name ?? '', 'email' => \Illuminate\Support\Facades\Auth::user()->email ?? ''],
+                        route('success'), route('subscription-plan.show')));
+                } catch (\Throwable $e) {
+                    return redirect()->route('subscription-plan.show')->with('mycoolpay_error', $e->getMessage());
+                }
+            }
+            else if ($cart['cart_order']['payment_method'] == 'kratos') {
+                // F78: Kratos Pay (App\Services\KratosPay): card or Orange / MTN MoMo, chosen on this panel's page; the keys stay on the server.
+                try {
+                    return redirect()->away(\App\Services\KratosPay::start('subscription', $cart['cart_order']['total_pay'],
+                        $cart['cart_order']['currencyData']['code'] ?? '', 'Spideli subscription',
+                        ['name' => \Illuminate\Support\Facades\Auth::user()->name ?? '', 'email' => \Illuminate\Support\Facades\Auth::user()->email ?? ''],
+                        route('success'), route('subscription-plan.show')));
+                } catch (\Throwable $e) {
+                    return redirect()->route('subscription-plan.show')->with('mycoolpay_error', $e->getMessage());
+                }
+            }
             else if ($cart['cart_order']['payment_method'] == 'pispi') {
                 // #92: PI-SPI (App\Services\PiSpi): this panel's page takes the owner's alias; the credentials stay on the server.
                 try {
@@ -519,6 +541,24 @@ class SubscriptionController extends Controller
         if (isset($_GET['sebpay_token'])) {
             $sebpay_paid = \App\Services\Sebpay::confirmed($_GET['sebpay_token'], 'subscription');   // #92: proven with Sebpay (session approved)
             if ($sebpay_paid) {
+                $cart['payment_status'] = true;
+                Session::put('cart', $cart);
+                Session::put('success', 'Payment successful');
+                Session::save();
+            }
+        }
+        if (isset($_GET['wave_token'])) {
+            $wave_paid = \App\Services\Wave::confirmed($_GET['wave_token'], 'subscription');   // F78: proven with Wave (session complete and succeeded)
+            if ($wave_paid) {
+                $cart['payment_status'] = true;
+                Session::put('cart', $cart);
+                Session::put('success', 'Payment successful');
+                Session::save();
+            }
+        }
+        if (isset($_GET['kratos_token'])) {
+            $kratos_paid = \App\Services\KratosPay::confirmed($_GET['kratos_token'], 'subscription');   // F78: proven with Kratos Pay (transaction success)
+            if ($kratos_paid) {
                 $cart['payment_status'] = true;
                 Session::put('cart', $cart);
                 Session::put('success', 'Payment successful');

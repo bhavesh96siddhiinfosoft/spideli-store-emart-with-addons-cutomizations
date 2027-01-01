@@ -173,7 +173,7 @@
     async function getListData(snapshots) {
         var data = snapshots.docs[0].data();
         docId = data.id;
-        if (!data.hasOwnProperty('stripe') && !data.hasOwnProperty('razorpay') && !data.hasOwnProperty('paypal') && !data.hasOwnProperty('flutterwave')) {
+        if (!data.hasOwnProperty('stripe') && !data.hasOwnProperty('razorpay') && !data.hasOwnProperty('paypal') && !data.hasOwnProperty('flutterwave') && !data.hasOwnProperty('wave') && !data.hasOwnProperty('kratos')) {
             return '<p class="text-center font-weight-bold">{{trans("lang.no_record_found")}}</p>';
         }
         var paymentMethodArr = {};
@@ -207,7 +207,7 @@
                 html = html + '</div>';
             html = html + '</div>';
         });
-        return html;
+        return html + await f78ListHtml(data);   // F78: Wave / Kratos Pay (withdraw_method/_f78)
     }
     $(document).on("click", "a[name='action_delete']", function (e) {
         if (confirm("{{trans('lang.app_payment_method_delete_alert')}}")) {
@@ -387,4 +387,5 @@
         }
     })
 </script>
+@include('withdraw_method._f78')
 @endsection
